@@ -1,0 +1,450 @@
+import type { Concept } from "@/lib/types";
+
+/* Lecture 7 — 함수 종속과 정규화 · Lecture 8 — 디스크 저장과 파일 구조 */
+export const CONCEPTS_1: Concept[] = [
+  // ── norm ────────────────────────────────────────────
+  {
+    id: "design-guidelines",
+    chapter: "norm",
+    title: "좋은 릴레이션 설계의 비공식 지침 4가지",
+    en: "Informal Design Guidelines",
+    importance: "must",
+    summary:
+      "릴레이션 스키마의 품질은 **논리 수준**(사용자가 얼마나 분명히 해석하나)과 **구현 수준**(투플을 얼마나 효율적으로 저장·갱신하나)에서 본다. 그래서 지침이 네 가지다: **의미를 분명히**, **중복 최소화**, **NULL 최소화**, **가짜 투플 금지**.",
+    points: [
+      "**지침 1 Clear Semantics** — 한 릴레이션의 속성은 하나의 실세계 의미를 가져야 한다. 여러 엔티티·관계 타입의 속성을 한 릴레이션에 섞지 말 것 (설명하기 쉬울수록 좋은 스키마)",
+      "**지침 2 Minimizing Redundancy** — 저장 공간과 **갱신 이상(update anomaly)**을 줄인다. 기본 릴레이션들의 자연 조인 결과를 그대로 저장하면 갱신 이상이 생긴다",
+      "**지침 3 Minimizing NULL** — 자주 NULL이 되는 속성을 넣지 말 것. 'fat' 릴레이션 금지",
+      "**지침 4 Disallowing Spurious Tuples** — (PK, FK)처럼 제대로 관련된 속성 쌍으로만 동등 조인되게 설계",
+    ],
+    exam: "네 지침의 이름을 영어로 쓰게 하거나, 어떤 스키마가 몇 번 지침을 어겼는지 고르게 한다.",
+    trap: "'중복 최소화'의 목적은 저장 공간만이 아니다 — **갱신 이상**을 없애는 것이 핵심이다.",
+  },
+  {
+    id: "update-anomalies",
+    chapter: "norm",
+    title: "갱신 이상 — 삽입 · 삭제 · 수정 이상",
+    en: "Insertion / Deletion / Modification Anomalies",
+    importance: "must",
+    summary:
+      "중복이 있는 릴레이션(예: EMP_DEPT — 사원과 부서 정보를 한 표에)에서 생기는 세 가지 문제. 데이터의 **일관성을 지키기 어렵고 불필요한 갱신**이 필요해진다.",
+    points: [
+      "**삽입 이상** — 새 투플을 넣을 때 (중복된) 모든 속성 값을 일관되게 정확히 넣어야 한다. 사원 없는 새 부서는 넣기도 어렵다",
+      "**삭제 이상** — 어떤 부서의 **마지막 사원** 투플을 지우면 그 부서 정보까지 사라진다",
+      "**수정 이상** — 부서 관리자가 바뀌면 그 부서의 **모든** 사원 투플을 고쳐야 한다. 하나라도 빠뜨리면 불일치",
+      "해결: 기본 릴레이션 스키마를 갱신 이상이 없게 설계 → 정규화",
+    ],
+    example:
+      "EMP_DEPT(Ename, **Ssn**, Bdate, Address, Dnumber, Dname, Dmgr_ssn)\n5번 부서 사원이 4명이면 'Research, 333445555'가 4번 저장된다 → 관리자 변경 시 4행 모두 수정(수정 이상), 마지막 사원 삭제 시 5번 부서 정보 소멸(삭제 이상).",
+    exam: "상황(마지막 사원 삭제, 관리자 변경, 사원 없는 부서 추가)을 주고 어떤 이상인지 고르는 문제가 단골.",
+    trap: "'마지막 사원 삭제 → 부서 정보 소멸'은 **삭제 이상**이다. 수정 이상과 헷갈리지 말 것.",
+  },
+  {
+    id: "null-spurious",
+    chapter: "norm",
+    title: "NULL의 문제와 가짜 투플",
+    en: "NULL Values & Spurious Tuples",
+    importance: "high",
+    summary:
+      "NULL이 많으면 **저장 공간 낭비**, 속성 의미가 **모호**(NULL = 해당 없음·모름·있지만 아직 없음 셋 중 무엇?), **집계 함수** 적용이 어렵다. 관련 없는 속성으로 조인하면 원래 없던 **가짜 투플(spurious tuple)**이 생긴다.",
+    points: [
+      "NULL의 세 해석: **not applicable**, **unknown**, **unavailable**",
+      "fat 릴레이션(속성을 너무 많이 모은 표)은 NULL을 부른다",
+      "가짜 투플: PK–FK가 아닌 속성으로 조인할 때 생기는, 원래 데이터에 없던 행",
+      "설계 원칙: (PK, FK) 쌍에 대한 동등 조건으로만 조인되게",
+    ],
+    exam: "NULL의 세 가지 해석을 고르게 하거나, 가짜 투플이 생기는 원인을 묻는다.",
+  },
+  {
+    id: "functional-dependency",
+    chapter: "norm",
+    title: "함수 종속 (FD)",
+    en: "Functional Dependency, X → Y",
+    importance: "must",
+    summary:
+      "**X → Y**: 두 투플의 X 값이 같으면 Y 값도 반드시 같다. 두 속성 집합 사이의 **제약**이고, 특정 상태 r(R)이 아니라 **스키마 R의 성질**이다 — 모든 인스턴스에서 성립해야 한다. 정규형을 정의하는 형식 도구다.",
+    points: [
+      "X가 R의 **후보키**이면 R의 어떤 속성 부분집합 Y에 대해서도 X → Y가 성립",
+      "X → Y가 성립해도 **Y → X**인지는 알 수 없다",
+      "FD는 주어진 데이터(상태)에서 **자동으로 추론할 수 없다** — DB를 만들기 전에 의미를 보고 명시적으로 정해야 한다",
+      "도식 표기: FD 하나를 가로선으로, 왼쪽(X) 속성에서 출발해 오른쪽(Y) 속성으로 화살표",
+      "예: Ssn → Ename, Pnumber → {Pname, Plocation}, {Ssn, Pnumber} → Hours",
+    ],
+    trap: "표 몇 줄을 보고 'A → B가 성립한다'고 단정할 수 없다. 반례 하나로 **성립하지 않음**은 보일 수 있지만, 성립함은 스키마 의미로만 정해진다.",
+    exam: "'FD는 relation state의 성질이다' 같은 OX, 표를 주고 '성립하지 않는' FD 고르기.",
+  },
+  {
+    id: "armstrong",
+    chapter: "norm",
+    title: "암스트롱의 추론 규칙과 F⁺",
+    en: "Armstrong's Inference Rules, Closure F+",
+    importance: "must",
+    summary:
+      "주어진 FD 집합 F에서 다른 FD를 추론할 수 있다. F와 추론된 FD를 모두 모은 것이 **폐포 F⁺**. 기본 세 규칙(반사·증가·이행)은 **건전(sound)**하고 **완전(complete)**하다.",
+    points: [
+      "**IR1 반사(Reflexive)**: X ⊇ Y 이면 X → Y",
+      "**IR2 증가(Augmentation)**: X → Y 이면 XZ → YZ",
+      "**IR3 이행(Transitive)**: X → Y, Y → Z 이면 X → Z",
+      "**IR4 분해(Decomposition)**: X → YZ 이면 X → Y",
+      "**IR5 합집합(Union)**: X → Y, X → Z 이면 X → YZ",
+      "**IR6 의사이행(Pseudo-transitivity)**: X → Y, WY → Z 이면 WX → Z",
+      "건전 = 실제로 성립하는 FD만 만든다 / 완전 = 성립하는 FD를 **모두** 만들 수 있다",
+    ],
+    example:
+      "R = (A, B, C, G, H, I), F = {A→B, A→C, CG→H, CG→I, B→H}\n· A → H : A→B, B→H에 **이행**\n· AG → I : A→C에 G로 **증가** → AG→CG, 그리고 CG→I와 **이행**\n· CG → HI : CG→H, CG→I에 **합집합**",
+    exam: "규칙 이름과 식을 짝짓기, 위 예제처럼 어떤 FD가 어떤 규칙으로 나오는지 쓰기, 분해·합집합·의사이행 증명.",
+    trap: "**증가 규칙**은 양쪽에 같은 Z를 붙인다(XZ → YZ). 'XZ → Y'만 쓰면 반사+이행까지 쓴 결과다. 그리고 X → YZ에서 X → Y는 되지만 **XY → Z에서 X → Z는 안 된다**.",
+  },
+  {
+    id: "trivial-fd",
+    chapter: "norm",
+    title: "자명한 함수 종속",
+    en: "Trivial Functional Dependency",
+    importance: "high",
+    summary: "X → Y가 **X ⊇ Y**일 때(오른쪽이 왼쪽의 부분집합일 때) **자명(trivial)**하다. 반사 규칙으로 언제나 성립하므로 의미 없는 종속이다.",
+    points: [
+      "예: {Student_ID, Name} → Student_ID, Student_ID → Student_ID",
+      "정규형 조건(3NF·BCNF)은 **nontrivial** FD에 대해서만 따진다",
+    ],
+    trap: "{A, B} → A는 자명, A → {A, B}는 자명하지 않다(오른쪽이 더 크다).",
+  },
+  {
+    id: "normalization-overview",
+    chapter: "norm",
+    title: "정규화란",
+    en: "Normalization",
+    importance: "must",
+    summary:
+      "요구 분석 → 개념 모델링(ER) → ER-관계 매핑 다음에 하는, 관계 스키마를 **'정화(purify)'**하는 과정. FD와 키를 기준으로 각 릴레이션이 어떤 **정규형**을 만족하는지 **시험**하고, 필요하면 **분해**해 더 높은 정규형으로 만든다 (relational design by analysis).",
+    points: [
+      "목표: **(1) 중복**과 **(2) 갱신 이상**을 최소화",
+      "정규형: 1NF, 2NF, 3NF, BCNF (+ 4NF)",
+      "절차: (1) 정규형 기준으로 평가 → (2) 필요하면 분해",
+      "**prime 속성** = 어떤 후보키의 구성원인 속성 / nonprime = 어느 후보키에도 속하지 않는 속성",
+    ],
+    flow: ["요구 분석", "개념 모델링 (ER)", "ER → 관계 매핑", "정규화: 평가 → 분해"],
+  },
+  {
+    id: "first-nf",
+    chapter: "norm",
+    title: "제1정규형 (1NF)",
+    en: "First Normal Form",
+    importance: "must",
+    summary:
+      "모든 속성 값은 **원자값(atomic, 더 나눌 수 없는 하나의 값)**이어야 한다. 다치 속성, 복합 속성, 중첩 릴레이션을 허용하지 않는다. 관계의 형식적 정의의 일부다.",
+    points: [
+      "위반 예: DEPARTMENT의 Dlocations = {Bellaire, Sugarland, Houston}",
+      "정규화 방법 ① 위반 속성(Dlocations)을 떼어 **새 릴레이션**에 둔다",
+      "② 원래 릴레이션의 **기본키(Dnumber)**를 새 릴레이션에 함께 넣는다",
+      "③ 둘의 **조합 {Dnumber, Dlocation}**을 새 릴레이션의 기본키로",
+      "**중첩 릴레이션**(다치이면서 복합인 속성, 투플 안에 릴레이션)도 같은 방법으로 풀고, 여러 단계로 중첩되어 있으면 **재귀적으로** 푼다",
+    ],
+    example: "DEPARTMENT(Dname, **Dnumber**, Dmgr_ssn, Dlocations{…})\n→ DEPARTMENT(Dname, **Dnumber**, Dmgr_ssn) + DEPT_LOCATIONS(**Dnumber, Dlocation**)",
+    exam: "1NF 위반 원인(다치·복합·중첩)과 분해 3단계, 새 릴레이션의 키가 무엇인지.",
+  },
+  {
+    id: "second-nf",
+    chapter: "norm",
+    title: "제2정규형 (2NF) — 부분 종속 제거",
+    en: "Second Normal Form, Full vs Partial FD",
+    importance: "must",
+    summary:
+      "**모든 nonprime 속성이 R의 모든 후보키에 완전 함수 종속**이면 2NF. 키의 **일부**에만 종속하는 **부분 종속**이 없어야 한다. 그래서 키가 속성 하나뿐이면 자동으로 2NF다.",
+    points: [
+      "**완전 FD**: X에서 어떤 속성을 하나라도 빼면 더는 성립하지 않는 X → Y",
+      "**부분 FD**: X에서 어떤 속성을 빼도 여전히 성립하는 X → Y",
+      "EMP_PROJ(**Ssn, Pnumber**, Hours, Ename, Pname, Plocation)에서 {Ssn, Pnumber} → Hours는 **완전**, {Ssn, Pnumber} → Ename은 **부분**(Ssn → Ename), {Ssn, Pnumber} → {Pname, Plocation}도 **부분**(Pnumber → …)",
+      "정규화: 부분 키마다 새 릴레이션 → 부분 키와 그것에 종속된 속성을 함께 → 부분 키를 새 릴레이션의 기본키로",
+    ],
+    example: "EMP_PROJ → EP1(**Ssn, Pnumber**, Hours), EP2(**Ssn**, Ename), EP3(**Pnumber**, Pname, Plocation)",
+    exam: "완전/부분 종속 구분, EMP_PROJ를 2NF로 분해한 결과 쓰기.",
+    trap: "2NF는 **복합 키**에서만 문제가 된다. 키가 단일 속성이면 부분 종속이 있을 수 없다.",
+  },
+  {
+    id: "third-nf",
+    chapter: "norm",
+    title: "제3정규형 (3NF) — 이행 종속 제거",
+    en: "Third Normal Form, Transitive Dependency",
+    importance: "must",
+    summary:
+      "**어떤 nonprime 속성도 후보키에 이행적으로 종속하지 않으면** 3NF. 일반 정의: 성립하는 모든 (nontrivial) FD X → A에 대해 **(A) X가 슈퍼키이거나 (B) A가 prime 속성**이다.",
+    points: [
+      "**이행 종속** X → Y: 후보키도 아니고 어떤 키의 부분집합도 아닌 Z가 있어 X → Z, Z → Y",
+      "예: EMP_DEPT에서 Ssn → Dnumber → Dmgr_ssn — Dnumber는 키가 아니므로 Ssn → Dmgr_ssn은 이행 종속",
+      "정규화: 3NF를 어기는 속성을 위한 새 릴레이션 → 이행 종속을 일으킨 FD의 **왼쪽 nonprime 속성(Dnumber)**을 함께 넣고 → 그것을 새 릴레이션의 기본키로",
+      "조건 (B) 덕분에 3NF는 늘 **종속성 보존** 분해가 가능하다",
+    ],
+    example: "EMP_DEPT(Ename, **Ssn**, Bdate, Address, Dnumber, Dname, Dmgr_ssn)\n→ ED1(Ename, **Ssn**, Bdate, Address, Dnumber), ED2(**Dnumber**, Dname, Dmgr_ssn)",
+    exam: "이행 종속 찾기, 3NF 일반 정의의 두 조건, EMP_DEPT 분해.",
+    trap: "3NF 일반 정의는 'X가 슈퍼키 **또는** A가 prime'이다. BCNF는 여기서 'A가 prime'을 뺀다.",
+  },
+  {
+    id: "bcnf",
+    chapter: "norm",
+    title: "BCNF (보이스-코드 정규형)",
+    en: "Boyce-Codd Normal Form",
+    importance: "must",
+    summary:
+      "성립하는 모든 nontrivial FD X → A에 대해 **X가 슈퍼키**여야 한다. 3NF보다 **간단하면서 더 강하다** — BCNF면 반드시 3NF지만, 3NF라고 BCNF인 것은 아니다. FD 기반 중복을 모두 없앤다.",
+    points: [
+      "3NF와 차이: 3NF의 '(B) A가 prime 속성' 예외를 허용하지 않는다",
+      "3NF인데 BCNF가 아닌 경우: **키가 아닌 X가 prime 속성 A를 결정**할 때 (예: TEACH(Student, Course, Instructor)에서 Instructor → Course)",
+      "정규화: 위반 속성을 위한 새 릴레이션 → 그 FD의 **왼쪽 non-superkey 속성**을 넣고 → 그것을 새 기본키로",
+      "BCNF 분해는 무손실이지만 **종속성 보존이 안 될 수 있다**",
+    ],
+    table: {
+      title: "3NF vs BCNF (Lecture 7 p.37)",
+      headers: ["", "3NF", "BCNF"],
+      rows: [
+        ["조건 (X → A)", "X 슈퍼키 **또는** A prime", "X 슈퍼키"],
+        ["종속성 보존 분해", "**언제나 가능**", "안 될 수 있음"],
+        ["중복", "prime 속성 때문에 반복이 남을 수 있음", "FD 기반 중복 없음"],
+        ["NULL", "의미 있는 관계를 표현하려 NULL이 불가피할 수 있음", "—"],
+      ],
+    },
+    exam: "3NF와 BCNF의 포함 관계(BCNF ⊂ 3NF), 3NF의 장단점, BCNF 위반 FD 찾기.",
+    trap: "'모든 3NF는 BCNF다'는 **거짓**. 반대인 '모든 BCNF는 3NF다'가 참.",
+  },
+  {
+    id: "decomposition-properties",
+    chapter: "norm",
+    title: "분해의 두 성질 — 종속성 보존 · 무손실 조인",
+    en: "Dependency Preservation & Lossless (Nonadditive) Join",
+    importance: "must",
+    summary:
+      "목표는 모든 릴레이션을 **3NF나 BCNF**로. 보편 릴레이션 R을 반복 분해해 D = {R1, …, Rm}을 얻는다(**속성 보존**: R의 모든 속성이 어딘가에 나온다). 그런데 정규형만으로는 좋은 설계가 보장되지 않아 두 성질이 더 필요하다.",
+    points: [
+      "**종속성 보존**: 모든 FD가 분해된 어떤 한 릴레이션에 나타난다. (F1 ∪ F2 ∪ … ∪ Fm)⁺ = F⁺",
+      "**무손실(nonadditive) 조인**: 분해한 릴레이션들을 자연 조인하면 **가짜 투플 없이** 원래 r이 된다. r = *(π_R1(r), …, π_Rm(r))",
+      "**이진 분해 판정**: D = {R1, R2}는 **(R1 ∩ R2) → (R1 − R2)** 또는 **(R1 ∩ R2) → (R2 − R1)**이 F⁺에 있을 때, 그리고 그때만 무손실",
+      "즉 공통 속성이 한쪽 릴레이션의 **키(슈퍼키)**가 되면 무손실",
+    ],
+    example:
+      "R(A, B, C), F = {B → C}\nD = {R1(A, B), R2(B, C)}: R1 ∩ R2 = {B}, R2 − R1 = {C}, B → C ∈ F⁺ → **무손실**\nD = {R1(A, B), R2(A, C)}: 공통 {A}, A → B도 A → C도 없음 → **손실(가짜 투플 가능)**",
+    exam: "이진 분해 무손실 판정 계산, 두 성질의 정의와 식.",
+    trap: "무손실 조인은 '정보를 잃는다'가 아니라 **가짜 투플이 더해지지 않는다(nonadditive)**는 뜻이다. 분해가 잘못되면 투플이 **늘어난다**.",
+  },
+  {
+    id: "mvd-4nf",
+    chapter: "norm",
+    title: "다치 종속과 제4정규형 (4NF)",
+    en: "Multivalued Dependency (MVD), Fourth Normal Form",
+    importance: "must",
+    summary:
+      "BCNF는 **FD 기반 중복만** 없앤다. 사원이 프로젝트 여러 개와 부양가족 여러 명을 **서로 독립적으로** 가지면, 둘을 한 표에 두는 순간 카티션 곱 같은 중복이 생긴다. 이것이 **다치 종속 X ↠ Y**이고, 4NF는 모든 nontrivial MVD X ↠ Y에서 **X가 슈퍼키**일 것을 요구한다.",
+    points: [
+      "**MVD 정의**: r에 t1[X] = t2[X]인 t1, t2가 있으면, t3[X]=t4[X]=t1[X], t3[Y]=t1[Y], t3[Z]=t2[Z], t4[Y]=t2[Y], t4[Z]=t1[Z]인 t3, t4도 있어야 한다 (Z = R − (X ∪ Y)) — Y 값이 X 값에 의해 **다중 결정**",
+      "EMP(Ename, Pname, Dname): Ename ↠ Pname, Ename ↠ Dname, 묶어서 Ename ↠ Pname | Dname",
+      "**자명한 MVD**: (a) Y ⊆ X 또는 (b) X ∪ Y = R",
+      "**4NF 분해**: R(X ∪ Y ∪ Z)의 nontrivial MVD X ↠ Y → R1(X, Y), R2(X, Z)로 — 각 MVD가 따로 떨어져 자명해진다",
+    ],
+    example: "EMP(Ename, Pname, Dname): Smith가 프로젝트 X, Y와 부양가족 John, Anna → 2×2 = 4행\n→ EMP_PROJECTS(Ename, Pname), EMP_DEPENDENTS(Ename, Dname)",
+    exam: "MVD 표기(↠)와 자명 조건 두 가지, 4NF 분해 결과.",
+    trap: "EMP(Ename, Pname, Dname)는 키가 세 속성 전체라 **BCNF는 만족**한다. 그래도 MVD 중복이 있어 4NF가 아니다.",
+  },
+  {
+    id: "nf-summary",
+    chapter: "norm",
+    title: "정규형 한눈에",
+    en: "Summary of Normal Forms",
+    importance: "must",
+    summary: "정규형마다 **조건**, **없애는 것**, **원인**이 하나씩 짝지어진다 (Lecture 7 p.44 표). 위로 갈수록 강하고, 위 단계는 아래 단계를 모두 만족한다.",
+    points: [],
+    table: {
+      title: "Summary of Normal Forms",
+      headers: ["정규형", "조건", "없애는 것", "주된 원인"],
+      rows: [
+        ["1NF", "모든 속성 값이 원자값 (반복 그룹·배열·집합 없음)", "반복 그룹", "한 칸에 다치·비원자 값"],
+        ["2NF", "모든 nonprime 속성이 후보키에 **완전** 함수 종속", "부분 종속", "복합 키의 일부에 종속하는 비키 속성"],
+        ["3NF", "모든 nontrivial X → A에서 X 슈퍼키 또는 A prime", "이행 종속", "비키 속성이 다른 비키 속성을 결정"],
+        ["BCNF", "모든 nontrivial X → A에서 X가 슈퍼키", "모든 FD 기반 중복", "슈퍼키가 아닌 것이 무언가를 결정"],
+        ["4NF", "모든 nontrivial MVD X ↠ Y에서 X가 슈퍼키", "MVD 기반 중복", "독립적인 다치 사실이 카티션 곱 중복을 만듦"],
+      ],
+    },
+    exam: "정규형 ↔ 제거 대상(반복 그룹·부분 종속·이행 종속·MVD) 짝짓기가 가장 자주 나온다.",
+  },
+
+  // ── disk ────────────────────────────────────────────
+  {
+    id: "physical-db-challenge",
+    chapter: "disk",
+    title: "물리 DB의 과제와 메모리 계층",
+    en: "Challenges of Real-world DB Systems, Memory Hierarchy",
+    importance: "high",
+    summary:
+      "실제 DB는 주기억장치에 다 들어가지 않아 **보조기억장치(HDD·SSD)**에 저장되고, 필요할 때 디스크에서 가져온다. 디스크 I/O는 메모리 접근보다 **몇 자릿수 느린 병목**이라 **성능 최적화 = 디스크 I/O 줄이기**다.",
+    points: [
+      "용량: GPU 메모리 < 주기억장치 << 보조기억장치",
+      "접근 시간: RAM 약 30ns · SSD 약 50μs · USB 약 100μs · 자기 디스크 약 10ms (Lecture 8 p.4)",
+      "답할 질문 네 가지: Q0 저장 장치(HDD vs SSD), Q1 버퍼 관리, Q2 레코드 배치(고정·가변, spanned·unspanned), Q3 파일 조직(비정렬·정렬·해싱)",
+    ],
+    exam: "'DB 성능 최적화의 핵심은 디스크 I/O 최소화' 같은 OX.",
+  },
+  {
+    id: "hdd-ssd",
+    chapter: "disk",
+    title: "HDD와 SSD",
+    en: "Hard Disk Drive vs Solid State Drive",
+    importance: "must",
+    summary:
+      "데이터 요청은 **논리 블록 주소(LBA)**로 나가고 장치가 내부에서 물리 위치로 바꾼다. HDD는 **디스크 제어기**가 LBA → (실린더, 헤드, 섹터)로 바꾼 뒤 **기계적으로** 움직이고, SSD는 **FTL(flash translation layer)**이 LBA → 플래시 물리 페이지로 바꿔 **바로** 접근한다.",
+    points: [
+      "HDD 읽기 3단계: (1) 헤드를 트랙으로 — **탐색 시간(seek) ≈ 5ms** (2) 회전 대기 — **회전 지연 ≈ 5ms** (3) 읽기 — **전송 시간 ≈ 0.1ms**",
+      "SSD: 움직이는 부품 없음, 탐색·회전 없음, NAND 읽기 지연 ≈ **50μs**",
+      "SSD 구성: NAND 셀, die/plane/**page(읽기·쓰기 단위)**, **block(지우기 단위)**, FTL",
+      "SSD도 **순차 접근이 더 낫다** — 내부 병렬성(채널·플레인), 매핑 부담 감소",
+    ],
+    table: {
+      title: "HDD vs SSD (Lecture 8 p.10)",
+      headers: ["", "HDD", "SSD"],
+      rows: [
+        ["저장 방식", "자기 디스크", "플래시 메모리"],
+        ["움직이는 부품", "있음", "없음"],
+        ["접근 지연", "높음 (ms)", "낮음 (μs)"],
+        ["임의 접근", "느림 (탐색 + 회전)", "빠름 (직접 접근)"],
+        ["순차 접근", "매우 효율적", "효율적 (그래도 임의보다 낫다)"],
+        ["쓰기", "제자리 덮어쓰기", "**쓰기 전에 지우기 (erase-before-write)**"],
+        ["GB당 가격", "낮음", "높음"],
+      ],
+    },
+    exam: "HDD 접근 시간 세 요소, SSD의 erase-before-write, FTL의 역할.",
+    trap: "HDD 접근 시간에서 가장 큰 것은 전송 시간이 아니라 **탐색 + 회전 지연**이다. SSD의 지우기 단위는 page가 아니라 **block**.",
+  },
+  {
+    id: "block-io-buffering",
+    chapter: "disk",
+    title: "블록 단위 I/O와 버퍼링 (이중 버퍼링)",
+    en: "Block-based Disk I/O, Double Buffering",
+    importance: "high",
+    summary:
+      "디스크는 **고정 크기 블록(보통 4KB~1MB)** 단위로 읽고 쓴다. 레코드 하나마다 디스크에 가면 탐색·지연이 매번 붙어 오버헤드가 크기 때문이다. **버퍼링**은 시간·공간 지역성을 이용해 비싼 디스크 I/O를 줄인다.",
+    points: [
+      "DBMS는 수십~수천 투플을 한 블록으로 묶어 처리",
+      "**버퍼** = 디스크에서 블록을 받는 주기억장치의 일부",
+      "**이중 버퍼링**: 버퍼 A, B 두 개 — (1) A로 전송이 끝나면 CPU가 A를 처리하는 동안 (2) 디스크는 다음 블록을 B로 읽는다",
+      "→ 읽기와 처리를 **병렬로** 해서, 첫 블록 전송 말고는 탐색·회전 지연을 감춘다",
+    ],
+  },
+  {
+    id: "buffer-manager",
+    chapter: "disk",
+    title: "버퍼 관리자와 교체 정책 (LRU · Clock)",
+    en: "Buffer Manager, LRU, Clock Policy",
+    importance: "must",
+    summary:
+      "버퍼 관리자는 버퍼 풀(페이지들의 모음)을 관리한다. 목표는 (1) 요청한 페이지가 **메모리에 있을 확률을 최대**로, (2) 교체할 때 **곧 필요하지 않을** 페이지를 고르는 것.",
+    points: [
+      "요청한 페이지 P가 버퍼에 있으면 → 디스크 I/O 없이 읽음",
+      "없으면 → 교체할 페이지를 고르고 **pin-count 증가** → 그 페이지가 수정됐으면(**dirty bit = 1**) 디스크에 **다시 쓰고** → 빈 자리에 P를 읽어 옴 → 주소를 요청한 쪽에 넘김",
+      "**LRU**: 가장 오래 안 쓴 페이지를 교체. 시간 지역성 이용, 대부분 잘 동작하지만 **접근 시각을 기록하는 표**를 유지해야 한다(부담 큼)",
+      "**Clock**: LRU의 라운드로빈 변형. 버퍼를 시계처럼 놓고 각각 플래그 0/1. 시곗바늘이 1을 지나면 0으로 바꾸고, 0이면 교체 → 한 바퀴 도는 동안 안 쓰인 블록만 교체",
+    ],
+    table: {
+      title: "LRU vs Clock (Lecture 8 p.21)",
+      headers: ["", "LRU", "Clock"],
+      rows: [
+        ["아이디어", "가장 최근에 가장 덜 쓴 페이지 교체", "참조 비트로 LRU를 근사"],
+        ["정확도", "높음 (진짜 최근성)", "근사 (조금 오래된 페이지가 남을 수 있음)"],
+        ["부담", "큼 (순서·시각 기록)", "작음 (원형으로 훑기)"],
+      ],
+    },
+    exam: "dirty bit가 1이면 무엇을 하는지, Clock에서 플래그 1을 만나면 무엇을 하는지.",
+    trap: "Clock에서 플래그 **1 = 교체 안 함**(한 번 봐줌), **0 = 교체 대상**. 바늘이 1을 지나가면 0으로 내린다.",
+  },
+  {
+    id: "record-length",
+    chapter: "disk",
+    title: "고정 길이 레코드와 가변 길이 레코드",
+    en: "Fixed-Length vs Variable-Length Records",
+    importance: "high",
+    summary:
+      "SQL은 논리적인 표(행·열)를 다루지만 DB는 디스크 **블록 안의 레코드**로 저장한다. 레코드를 어떻게 놓느냐가 디스크 I/O, 질의 성능, 공간 활용을 좌우한다.",
+    points: [
+      "**고정 길이**: 모든 레코드·필드 크기가 같다(INT, CHAR(n), BOOLEAN). 위치 = 표 시작 위치 + i × 레코드 크기 → 계산이 쉽다",
+      "고정 길이 단점: **내부 단편화**(공간 낭비 — 필드를 최대 크기로 잡음), VARCHAR 같은 가변 속성에 부적합",
+      "**가변 길이**: 레코드마다 크기가 다르다 → 오프셋 계산 불가. **구분 문자**와 레코드 앞의 **길이 필드**를 쓴다",
+      "가변 길이 장점: 실제 데이터만 저장(공간 효율), 유연한 스키마 / 단점: 관리가 복잡하고 접근이 느림",
+    ],
+    table: {
+      title: "고정 vs 가변 길이",
+      headers: ["", "고정 길이", "가변 길이"],
+      rows: [
+        ["저장 효율", "낮음 (낭비)", "높음"],
+        ["접근 속도", "단순·빠름 (직접 오프셋)", "복잡·느림 (조회·메타데이터 필요)"],
+        ["유연성", "낮음", "높음 (VARCHAR, 선택 필드)"],
+      ],
+    },
+  },
+  {
+    id: "blocking-factor",
+    chapter: "disk",
+    title: "레코드 블로킹과 블로킹 인수 (bfr)",
+    en: "Record Blocking, Blocking Factor",
+    importance: "must",
+    summary:
+      "파일 레코드는 디스크 블록에 나눠 담기고, 블록 하나에 보통 여러 레코드가 들어간다. 블록 크기 B, 고정 길이 레코드 크기 R(B > R)일 때 블록당 레코드 수가 **블로킹 인수 bfr = ⌊B / R⌋**.",
+    points: [
+      "**bfr = ⌊B / R⌋** (내림)",
+      "블록 하나의 **남는 공간 = B − bfr × R**",
+      "레코드 r개 파일에 필요한 **블록 수 b = ⌈r / bfr⌉** (올림)",
+    ],
+    example:
+      "B = 4,096바이트, R = 100바이트, r = 300,000\nbfr = ⌊4096 / 100⌋ = **40**\n남는 공간 = 4096 − 40 × 100 = **96바이트**\n블록 수 = ⌈300,000 / 40⌉ = **7,500**",
+    exam: "bfr·남는 공간·블록 수를 계산하게 한다. 내림/올림을 정확히.",
+    trap: "bfr은 **내림**(레코드가 반만 들어갈 수 없다), 블록 수는 **올림**(남은 레코드도 블록이 필요).",
+  },
+  {
+    id: "spanned-unspanned",
+    chapter: "disk",
+    title: "Spanned와 Unspanned 레코드",
+    en: "Spanned vs Unspanned Records",
+    importance: "must",
+    summary:
+      "**Unspanned**: 레코드 하나는 반드시 **한 블록 안에** 들어간다. 남은 공간에 다음 레코드가 안 들어가면 그 공간은 비워 두고 다음 블록에 저장한다. **Spanned**: 레코드 일부를 한 블록에, 나머지를 다음 블록에 저장하고 첫 블록 끝의 **포인터**가 다음 블록을 가리킨다.",
+    points: [
+      "Unspanned 장점: 접근이 단순, 관리·갱신 쉬움 (레코드 하나 = 블록 하나)",
+      "Unspanned 단점: 공간 낭비, 큰 레코드에 비효율 (레코드가 블록보다 크면?)",
+      "Spanned 장점: 남는 공간 없음, 큰 레코드에 효율적",
+      "Spanned 단점: 접근이 복잡, I/O 비용 증가 (레코드 하나 ≠ 블록 하나)",
+    ],
+    table: {
+      title: "Spanned vs Unspanned (Lecture 8 p.21)",
+      headers: ["", "Spanned", "Unspanned"],
+      rows: [
+        ["공간 활용", "높음 (낭비 없음)", "낮음 (블록 공간이 남음)"],
+        ["접근 비용", "높음 (여러 블록이 필요할 수 있음)", "낮음 (블록 하나)"],
+        ["복잡도", "높음 (레코드 쪼개기)", "단순"],
+        ["적합", "어떤 크기의 레코드든", "작거나 고정 크기 레코드"],
+      ],
+    },
+    exam: "레코드가 블록보다 클 때 쓸 수 있는 방식은? → Spanned.",
+  },
+  {
+    id: "file-organization",
+    chapter: "disk",
+    title: "파일 조직 — 힙 · 정렬 · 해시",
+    en: "Heap Files, Sorted Files, Hash-based File Organization",
+    importance: "must",
+    summary:
+      "레코드를 파일로 어떻게 조직하느냐가 디스크 I/O, 질의 성능, 갱신 효율을 정한다. 조직마다 **유리한 연산이 다르고 나머지에서는 약하다** → 그래서 인덱스 구조가 필요해진다.",
+    points: [
+      "**힙(비정렬) 파일**: 순서 없이, 새 레코드는 끝(또는 빈자리)에. 가장 단순, 삽입 매우 빠름(대량 적재에 좋음). 검색은 모든 레코드 확인 **O(n)**, 삭제로 단편화 → 삽입 많고 검색 적은 작업",
+      "**정렬 파일**: 키 순서로 저장. 일치 검색은 블록 **이진 검색**, 범위 질의는 처음 찾은 뒤 순차 스캔. 삽입은 순서 유지 때문에 레코드 이동 필요(느림), 삭제는 재조직, **키가 아닌 필드 검색은 O(n)** → 읽기 위주·범위 질의",
+      "**해시 파일(외부 해싱)**: 키 → 해시 함수 → **버킷**(디스크 블록 하나 이상). 해시는 정확한 레코드 위치가 아니라 **블록 주소**를 준다. 평균 **O(1)** 일치 검색(예: 수백만 사용자 로그인). **범위 질의에 약하고**(순서 없음 → 전체 스캔), 순차 접근 비효율, **버킷 오버플로**",
+      "좋은 해시 함수: 고르게 분산 (예: 소수로 나눈 나머지). 충돌 해결: 체이닝, 개방 주소법",
+    ],
+    table: {
+      title: "파일 조직 비교 (Lecture 8 p.28)",
+      headers: ["", "힙 (비정렬)", "정렬 (순차)", "해시"],
+      rows: [
+        ["일치 검색", "느림 (O(n) 전체 스캔)", "보통 (이진 검색)", "**매우 빠름 (O(1))**"],
+        ["범위 질의", "나쁨", "**매우 좋음**", "나쁨"],
+        ["삽입", "**매우 빠름 (끝에 추가)**", "느림 (순서 유지)", "빠름 (오버플로 가능)"],
+        ["삭제", "보통 (때로 재조직)", "느림 (재조직)", "빠름"],
+        ["어울리는 곳", "삽입이 많은 작업", "읽기 위주 · 범위 질의 · 정렬 접근", "일치 검색"],
+      ],
+    },
+    exam: "질의 종류(범위·일치·대량 삽입)를 주고 가장 알맞은 파일 조직 고르기.",
+    trap: "해시 파일은 일치 검색에 최고지만 `WHERE A BETWEEN …` 같은 **범위 질의에는 최악**이다.",
+  },
+];

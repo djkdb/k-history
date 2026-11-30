@@ -1,0 +1,1004 @@
+@import "tailwindcss";
+
+/*
+  ─── 글꼴 ──────────────────────────────────────────────────────────
+  Pretendard 를 직접 실어 둔다.
+  이름만 적어 두면 그 글꼴이 없는 기기에서는 저마다 다른 글꼴로 그려진다.
+  아이폰은 애플 산돌고딕, 안드로이드는 로보토·본고딕, PC는 또 다른 것이라
+  같은 화면이 기기마다 다르게 보였다.
+
+  앱에 쓰이는 글자 + 완성형 한글 2,350자만 남겨 굵기당 약 190KB로 줄였다.
+  예전엔 그때 쓰인 963자만 넣었더니, 나중에 글을 보탤 때 새로 나온 글자
+  ('편', '벡' 같은)만 다른 글꼴로 튀어 보였다. 지금은 audit 가 개념·문제 글의
+  한글이 모두 글꼴에 있는지 scripts/font-hangul.txt 로 확인한다.
+  font-black(900)도 실어 둔다 — 없으면 브라우저가 700을 억지로 두껍게 칠한다.
+
+  Pretendard — SIL Open Font License 1.1 (public/fonts/OFL.txt)
+*/
+@font-face {
+  font-family: "Pretendard";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("/fonts/pretendard-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Pretendard";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/pretendard-500.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Pretendard";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/fonts/pretendard-600.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Pretendard";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("/fonts/pretendard-700.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Pretendard";
+  font-style: normal;
+  font-weight: 900;
+  font-display: swap;
+  src: url("/fonts/pretendard-900.woff2") format("woff2");
+}
+
+@theme {
+  --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont,
+    "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+  /* 고정폭 글꼴에는 한글이 없다. 뒤에 Pretendard 를 두면 한글만 골라
+     Pretendard 로 그려져, 사원 이름이 든 결과 표도 같은 얼굴로 보인다. */
+  --font-mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Consolas,
+    "Liberation Mono", Menlo, "Pretendard", monospace;
+
+  /* 과목별 전용 컬러 */
+  --color-subject-modeling: #6366f1;
+  --color-subject-sql: #10b981;
+}
+
+/*
+  ─── 테마 ──────────────────────────────────────────────────────────
+  기본은 어두운 화면이고 밝은 화면을 함께 둔다.
+  화면마다 색을 두 벌 쓰는 대신, 어두운 화면이 쓰던 색을 밝은 화면에서
+  어떻게 읽을지만 아래에서 다시 정한다.
+*/
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #09090b;
+  --fg: #fafafa;
+  --glass-bg: rgba(255, 255, 255, 0.04);
+  --glass-line: rgba(255, 255, 255, 0.08);
+  --glass-bg-strong: rgba(255, 255, 255, 0.06);
+  --glass-line-strong: rgba(255, 255, 255, 0.12);
+  --glass-shadow: none;
+  --scroll-thumb: rgba(255, 255, 255, 0.12);
+  --pill-bg: #ffffff;
+  --pill-fg: #18181b;
+  --glow-1: rgba(99, 102, 241, 0.08);
+  --glow-2: rgba(16, 185, 129, 0.05);
+  --key-bg: #27272a;
+  --key-line: rgba(255, 255, 255, 0.14);
+  --key-fg: #fafafa;
+  --sheet-line: rgba(255, 255, 255, 0.1);
+  --sheet-head: rgba(255, 255, 255, 0.06);
+  --cmp-bg: #111114;
+  --cmp-head: rgba(129, 140, 248, 0.13);
+  --cmp-col: rgba(255, 255, 255, 0.05);
+  --cmp-hover: rgba(129, 140, 248, 0.08);
+  --exam-bar-bg: rgba(16, 16, 19, 0.94);
+  --exam-bar-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  --nav-bg: rgba(18, 18, 21, 0.92);
+  --nav-shadow: 0 -2px 24px rgba(0, 0, 0, 0.5);
+
+  /*
+    과목 색을 글자로 쓸 때의 값.
+    채우기(막대·점)는 과목의 원래 색을 그대로 쓰지만, 글자는 배경과 붙어야
+    읽힌다. 어두운 화면과 밝은 화면에서 읽히는 밝기가 정반대라 따로 둔다.
+  */
+  --sub-design: #a5b4fc;
+  --sub-develop: #6ee7b7;
+  --sub-database: #fcd34d;
+  --sub-language: #93c5fd;
+  --sub-system: #f9a8d4;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f4f5;
+  --fg: #18181b;
+  --glass-bg: #ffffff;
+  --glass-line: rgba(0, 0, 0, 0.07);
+  --glass-bg-strong: #ffffff;
+  --glass-line-strong: rgba(0, 0, 0, 0.1);
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 12px rgba(0, 0, 0, 0.04);
+  --scroll-thumb: rgba(0, 0, 0, 0.18);
+  --pill-bg: #18181b;
+  --pill-fg: #fafafa;
+  --glow-1: rgba(99, 102, 241, 0.07);
+  --glow-2: rgba(16, 185, 129, 0.05);
+  --key-bg: #ffffff;
+  --key-line: rgba(0, 0, 0, 0.16);
+  --key-fg: #18181b;
+  --sheet-line: rgba(0, 0, 0, 0.1);
+  --sheet-head: rgba(0, 0, 0, 0.04);
+  --cmp-bg: #ffffff;
+  --cmp-head: #eef0ff;
+  --cmp-col: rgba(0, 0, 0, 0.05);
+  --cmp-hover: rgba(79, 70, 229, 0.06);
+  --exam-bar-bg: rgba(255, 255, 255, 0.96);
+  --exam-bar-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  --nav-bg: rgba(255, 255, 255, 0.94);
+  --nav-shadow: 0 -2px 20px rgba(0, 0, 0, 0.08);
+
+  /* 과목 색 알약은 바탕도 같은 계열로 옅게 깔린다. 글자와 바탕이 같은 쪽에서
+     만나므로 한 칸 더 어두워야 4.5:1 을 넘긴다 — 배포 전 대비 검사로 잰다 */
+  --sub-design: #4338ca;
+  --sub-develop: #065f46;
+  --sub-database: #854d0e;
+  --sub-language: #1e40af;
+  --sub-system: #9d174d;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  letter-spacing: -0.01em;
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior-y: none;
+  /* 한국어는 낱말 사이에서만 줄을 바꾼다. 너무 긴 낱말(코드·URL)은 어디서든 끊는다 */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.app-bg {
+  background:
+    radial-gradient(1200px 600px at 50% -10%, var(--glow-1), transparent 60%),
+    radial-gradient(900px 500px at 90% 110%, var(--glow-2), transparent 60%),
+    var(--bg);
+}
+
+.glass {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-line);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--glass-shadow);
+}
+
+.glass-strong {
+  background: var(--glass-bg-strong);
+  border: 1px solid var(--glass-line-strong);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--glass-shadow);
+}
+
+/*
+  아래쪽 탭바.
+  glass-strong 만으로는 뒤가 너무 비쳐서, 스크롤한 본문 글자가 탭 이름과
+  겹쳐 읽혔다. 늘 화면에 떠 있는 것이라 뒤가 비치는 멋보다 또렷함이 낫다.
+*/
+.nav-bar {
+  background: var(--nav-bg);
+  border: 1px solid var(--glass-line-strong);
+  backdrop-filter: blur(20px) saturate(1.4);
+  box-shadow: var(--nav-shadow);
+}
+
+/*
+  탭바가 놓이는 자리.
+  막대 자체를 불투명하게 해도 옆과 아래 틈으로 글이 지나간다. 막대 위쪽에
+  바탕색으로 녹아드는 띠를 깔아, 본문이 탭바에 닿기 전에 사라지게 한다.
+*/
+/*
+ * 온보딩 아래에 붙는 시작 단추.
+ * 글이 그 밑으로 비쳐 지나가면 글자가 겹쳐 보이므로, 차림표와 같은
+ * 바탕을 깔고 위쪽만 부드럽게 흐린다.
+ */
+.onboard-cta {
+  background: linear-gradient(
+    to top,
+    var(--nav-bg) 0%,
+    var(--nav-bg) 65%,
+    transparent 100%
+  );
+  backdrop-filter: blur(12px);
+}
+
+/* 넓은 화면 왼쪽 길잡이 */
+.side-nav {
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  border-right: 1px solid var(--glass-line);
+  backdrop-filter: blur(12px);
+}
+.side-scroll {
+  scrollbar-width: thin;
+}
+/* 마우스가 있는 화면 — 눌러 들어가는 카드는 올려 두면 테두리가 밝아진다 */
+@media (hover: hover) {
+  a > .glass,
+  button > .glass {
+    transition: border-color 0.15s, background-color 0.15s;
+  }
+  a:hover > .glass,
+  button:hover > .glass {
+    border-color: var(--glass-line-strong);
+    background: var(--glass-bg-strong, var(--glass-bg));
+  }
+}
+/* 한눈에 — 넓은 화면에서는 두 단으로 흘려 쓴다 (신문처럼) */
+.sheet-cols {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+@media (min-width: 1024px) {
+  .sheet-cols {
+    display: block;
+    columns: 2;
+    column-gap: 0.875rem;
+  }
+  .sheet-cols > * {
+    break-inside: avoid;
+    margin-bottom: 0.875rem;
+  }
+}
+@media print {
+  .sheet-cols {
+    display: block;
+    columns: 1;
+  }
+}
+
+/* 넓은 화면에서 막대·칸·시간표 그림이 끝없이 늘어나지 않게 */
+@media (min-width: 1024px) {
+  .fig-frame > div:not(.overflow-x-auto) {
+    max-width: 40rem;
+    margin-inline: auto;
+  }
+}
+
+/* ── 태블릿 ──
+   세로(768~1023px): 폰 화면을 그대로 늘리면 글씨가 작고 빈 곳만 넓다. 한 단계 키운다.
+   가로(1024px~, 손가락): 데스크톱 배치를 쓰되 손가락에 맞게 조금 키운다. */
+@media (min-width: 768px) and (max-width: 1023.98px) {
+  .app-zoom {
+    zoom: 1.12;
+  }
+}
+@media (min-width: 1024px) and (pointer: coarse) {
+  .app-zoom {
+    zoom: 1.06;
+  }
+}
+@media (min-width: 768px) {
+  .tab-bar {
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    border: 1px solid var(--glass-line-strong);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    backdrop-filter: blur(14px);
+  }
+}
+
+/* 읽기·풀기 화면은 넓은 화면에서도 한 줄이 너무 길지 않게 */
+@media (min-width: 1024px) {
+  .page-read {
+    max-width: 46rem;
+    margin-inline: auto;
+  }
+}
+
+.nav-shell {
+  padding-top: 1.5rem;
+  background: linear-gradient(
+    to top,
+    var(--bg) 0%,
+    var(--bg) 62%,
+    color-mix(in srgb, var(--bg) 0%, transparent) 100%
+  );
+}
+
+/* 선택된 칩·탭 — 어두운 화면에서는 흰 알약, 밝은 화면에서는 검은 알약 */
+.pill-on {
+  background: var(--pill-bg);
+  color: var(--pill-fg);
+}
+
+.text-fg {
+  color: var(--fg);
+}
+
+/* SQL·열 이름은 고정폭이어야 대소문자와 괄호 짝이 눈에 들어온다 */
+.mono {
+  font-family: var(--font-mono);
+  letter-spacing: 0;
+  /*
+    긴 쿼리는 접힐 자리를 못 찾을 때가 있다. 한 줄로 뻗으면 화면 전체가
+    옆으로 밀려 폰에서는 본문까지 가로로 쓸어야 읽힌다. 글자가 사라지는
+    것이 아니라 다음 줄로 넘어갈 뿐이므로 어디서든 접히게 둔다.
+  */
+  overflow-wrap: anywhere;
+}
+
+/*
+  쿼리를 보여 주기만 하는 자리.
+  줄바꿈과 들여쓰기를 적어 둔 그대로 지켜야 SELECT·FROM·WHERE 의 층이 보인다.
+  다만 가로로 뻗는 것은 이 상자 안에서만 넘긴다.
+*/
+.sql-block {
+  font-family: var(--font-mono);
+  letter-spacing: 0;
+  white-space: pre;
+  overflow-x: auto;
+  tab-size: 2;
+}
+
+/* 개념 안의 비교 표 */
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border-radius: 3px;
+}
+
+::selection {
+  background: rgba(99, 102, 241, 0.4);
+}
+
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.5rem);
+}
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+.sticky-top-safe {
+  top: calc(env(safe-area-inset-top) + 0.5rem);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.exam-bar {
+  background: var(--exam-bar-bg);
+  border: 1px solid var(--glass-line-strong);
+  backdrop-filter: blur(16px);
+  box-shadow: var(--exam-bar-shadow);
+}
+
+/*
+  ─── 밝은 화면에서의 색 다시 읽기 ──────────────────────────────────
+  앱 곳곳의 색은 "어두운 바탕"을 전제로 고른 값이다. 화면마다 클래스를
+  두 벌씩 다는 대신, 밝은 테마일 때 그 색이 뜻하는 바(진한 글씨 /
+  흐린 글씨 / 옅은 판 / 옅은 선)를 지키도록 값만 바꾼다.
+  layer 밖에 두어야 Tailwind 유틸리티를 이긴다.
+*/
+[data-theme="light"] .text-zinc-200 { color: #27272a; }
+[data-theme="light"] .text-zinc-300 { color: #3f3f46; }
+[data-theme="light"] .text-zinc-400 { color: #52525b; }
+/* 흐린 글씨일수록 밝은 화면에서 먼저 묻힌다. 어두운 화면의 흐림 정도를
+   그대로 뒤집으면 11px 잔글씨가 배경과 붙어 버려, 한 칸씩 더 진하게 둔다.
+   (WCAG AA 4.5:1 — 카드 배경 #f4f4f5 위에서 잰 값) */
+[data-theme="light"] .text-zinc-500 { color: #5b5b64; }
+/*
+ * 가장 흐린 단계. 12px 짜리 "이 장은 건너뛰기" 를 재니 지정 5.10:1 인데
+ * 칠해진 것은 4.46:1 이었다(덮임 0.93). 한 칸 내려 실제로도 5.0:1 을 넘긴다.
+ * 그러면 한 단계 위(zinc-500, 6.11:1)와 거의 붙지만, 규격이 바닥을 정해 둔
+ * 이상 밝은 화면에서 더 흐려질 자리는 없다. 층을 지키려다 안 읽히면 그만이다.
+ */
+[data-theme="light"] .text-zinc-600 { color: #5e5e66; }
+
+/*
+ * 어두운 테마의 흐린 회색 — 대비를 맞춘 값.
+ *
+ * Tailwind 의 zinc-500(#71717b)·zinc-600(#52525c)을 어두운 바탕에
+ * 그대로 쓰면 각각 3.6~4.1:1, 2.4~2.6:1 밖에 안 나온다. WCAG AA 는
+ * 작은 글자에 4.5:1 을 요구한다. 밝은 테마 쪽은 진작 손봐 두었는데
+ * (바로 위 줄들) 어두운 쪽은 기본값 그대로였다.
+ *
+ * 이 색으로 쓰이는 것이 대부분 "보조 설명" 이라 눈에 덜 띄어도 된다고
+ * 여기기 쉽지만, 복습 간격 안내나 문항 수처럼 정작 읽어야 하는 글이
+ * 여기 들어 있다.
+ *
+ * 값은 가장 밝은 바탕(차림표 #1a1a1e)에서도 4.5:1 을 넘도록 잡았다.
+ *   zinc-500 → 5.70~6.54:1
+ *   zinc-600 → 4.62~5.30:1
+ * 둘 사이의 층은 그대로 남는다.
+ */
+/*
+ * 아주 작은 글씨는 "지정한 색"과 "실제로 칠해진 색"이 다르다.
+ *
+ * 길잡이 막대의 10px 라벨을 픽셀로 재 보니, 가장 진한 점조차 지정 색의
+ * 86% 밖에 오지 않았다. 획이 한 픽셀보다 얇아 안티에일리어싱이 바탕과
+ * 섞어 버리기 때문이다. #93939d 는 지정으로 4.83:1 인데 실제는 4.30:1 이었다.
+ *
+ * 처음엔 색만 밝게 밀었다. #9b9ba5 는 지정 5.13:1 — 그런데 실제로 재니
+ * 4.23:1 이었다. 덮임 비율이 그대로라 색을 밀어도 따라오지 않는다.
+ * 굵기를 600 으로 올리자 덮임이 1.000 이 되어 지정 값과 실제 값이 같아졌다.
+ * 원인은 색이 아니라 획의 두께였다. 색은 한 칸 여유로 남겨 두고(#9b9ba5),
+ * 작은 글씨는 아래 규칙에서 굵기로 푼다.
+ */
+[data-theme="dark"] .text-zinc-500 { color: #9b9ba5; }
+/*
+ * ⚠️ #83838d 는 지정값으로는 4.7:1 이라 넉넉해 보이지만, 11px 한글은 획이
+ *    가늘어 지정한 색의 아홉 할쯤만 칠해진다. 실제로 재니 컴활 학습 화면의
+ *    갈래 이름이 4.22:1 까지 떨어졌다. 칠해지고 나서도 4.5 를 넘도록 올린다.
+ */
+[data-theme="dark"] .text-zinc-600 { color: #9797a1; }
+[data-theme="dark"] .hover\:text-zinc-300:hover { color: #d4d4d8; }
+[data-theme="light"] .hover\:text-zinc-200:hover,
+[data-theme="light"] .hover\:text-zinc-300:hover { color: #27272a; }
+
+/* indigo-100 은 옅은 인디고 판(bg-indigo-500/10) 위의 제목에 쓴다.
+   밝은 화면에서는 판도 옅어져 같은 계열 글자가 배경에 묻힌다 —
+   실제로 "보던 시험이 있습니다" 가 1.23:1 로 거의 보이지 않았다. */
+[data-theme="light"] .text-indigo-100 { color: #312e81; }
+[data-theme="light"] .text-indigo-200 { color: #3730a3; }
+[data-theme="light"] .text-indigo-300 { color: #4f46e5; }
+/* 불투명도가 붙으면 다른 클래스다 — 위의 보정이 걸리지 않는다 */
+[data-theme="light"] .text-indigo-200\/70 { color: #3730a3; }
+[data-theme="light"] .text-indigo-300\/70 { color: #4f46e5; }
+[data-theme="light"] .text-emerald-100 { color: #065f46; }
+[data-theme="light"] .text-emerald-200 { color: #047857; }
+/* 초록 글자는 대개 초록빛이 도는 판 위에 얹힌다 — 흰 바탕 기준으로 고르면
+   그 판 위에서 4.2:1 로 떨어진다. 판 위에서 재서 정한 값이다. */
+[data-theme="light"] .text-emerald-300,
+[data-theme="light"] .text-emerald-400 { color: #065f46; }
+[data-theme="light"] .text-red-200 { color: #991b1b; }
+[data-theme="light"] .text-red-300,
+[data-theme="light"] .text-red-400,
+[data-theme="light"] .text-red-500 { color: #dc2626; }
+/* rose-200 은 옅은 분홍 판 위의 제목에 쓴다 — 밝은 화면에서는 판도 옅어져
+   같은 색이면 글자가 배경에 묻힌다 */
+[data-theme="light"] .text-rose-200 { color: #9f1239; }
+[data-theme="light"] .text-rose-300 { color: #be123c; }
+[data-theme="light"] .text-amber-100 { color: #78350f; }
+/* 어두운 화면용 아주 밝은 글씨 — 밝은 화면에서는 같은 색의 짙은 글씨로 (안 바꾸면 옅은 바탕 위에서 거의 안 보인다) */
+[data-theme="light"] .text-amber-50 { color: #78350f; }
+[data-theme="light"] .text-emerald-50 { color: #064e3b; }
+[data-theme="light"] .text-rose-50,
+[data-theme="light"] .text-rose-100 { color: #881337; }
+[data-theme="light"] .text-violet-200 { color: #5b21b6; }
+[data-theme="light"] .text-violet-300 { color: #6d28d9; }
+[data-theme="light"] .text-zinc-50 { color: #18181b; }
+[data-theme="light"] .text-amber-200 { color: #92400e; }
+[data-theme="light"] .text-amber-300 { color: #92400e; }
+/*
+ * "바꿔 내는 짝" 의 오른쪽(sky-200)만 밝은 테마 대비책이 빠져 있었다.
+ * 흰 바탕에 얹히면 1.31:1 — 글자가 있는 줄도 모를 만큼 묻힌다.
+ * 왼쪽(amber-200)과 짝이 맞게 같은 깊이의 파랑으로 내린다.
+ */
+[data-theme="light"] .text-sky-200 { color: #075985; }
+[data-theme="light"] .text-sky-300 { color: #0369a1; }
+[data-theme="light"] .text-cyan-300 { color: #0891b2; }
+
+[data-theme="light"] .bg-white\/5 { background-color: rgba(0, 0, 0, 0.04); }
+[data-theme="light"] .bg-white\/10 { background-color: rgba(0, 0, 0, 0.07); }
+[data-theme="light"] .bg-white\/\[0\.02\],
+[data-theme="light"] .bg-white\/\[0\.03\] { background-color: rgba(0, 0, 0, 0.03); }
+[data-theme="light"] .hover\:bg-white\/5:hover { background-color: rgba(0, 0, 0, 0.04); }
+[data-theme="light"] .hover\:bg-white\/10:hover { background-color: rgba(0, 0, 0, 0.06); }
+
+[data-theme="light"] .border-white\/5 { border-color: rgba(0, 0, 0, 0.05); }
+[data-theme="light"] .border-white\/10,
+[data-theme="light"] .border-white\/12 { border-color: rgba(0, 0, 0, 0.1); }
+[data-theme="light"] .border-white\/15,
+[data-theme="light"] .border-white\/20 { border-color: rgba(0, 0, 0, 0.14); }
+
+[data-theme="light"] .bg-white\/15 { background-color: rgba(0, 0, 0, 0.12); }
+[data-theme="light"] .bg-white\/20 { background-color: rgba(0, 0, 0, 0.16); }
+
+/* 일부러 어둡게 남겨 둔 판 안에서는 원래(밝은) 글자색으로 되돌린다 */
+[data-theme="light"] .on-dark .text-zinc-200 { color: #e4e4e7; }
+[data-theme="light"] .on-dark .text-zinc-300 { color: #d4d4d8; }
+[data-theme="light"] .on-dark .text-zinc-400 { color: #a1a1aa; }
+[data-theme="light"] .on-dark .border-white\/20 { border-color: rgba(255, 255, 255, 0.2); }
+
+
+/*
+ * 밝은 테마에서 빠져 있던 글자색.
+ *
+ * 재정의 표에 zinc-200~600 은 있는데 zinc-100 이 없었다. zinc-100 은
+ * 본문에 쓰는 색이라, 밝은 테마에서 흰 바탕 위 흰 글자(#f4f4f5 on
+ * #ffffff, 1.10:1)가 되어 있었다. 하단 차림표의 지금 탭 이름이 사라진
+ * 것과 같은 종류의 빠짐이다 — 어두운 테마 기준 색이 그대로 남은 것.
+ *
+ * 이 색이 쓰인 자리는 모두 밝은 테마에서 밝아지는 바탕(카드, 옅게 깐
+ * 색 상자)이라 글자만 어둡게 하면 된다.
+ */
+[data-theme="light"] .text-zinc-100 { color: #18181b; }
+
+/*
+ * 쿼리를 적고 보여 주는 자리의 바탕.
+ *
+ * bg-black/25 로 두었더니 밝은 테마에서 흰 화면 한가운데 잿빛 덩어리가
+ * 앉았다. 검은색을 25% 깐 것이라 바탕이 하얘질수록 회색이 된다.
+ * 게다가 그 위의 글자가 zinc-100(거의 흰색)이어서 1.82:1 이었다 —
+ * 이 앱에서 가장 중요한 자리, 쿼리를 직접 치는 칸이 그랬다.
+ *
+ * 어두운 테마에서는 하던 대로 조금 더 어둡게, 밝은 테마에서는 종이에
+ * 얹은 코드처럼 옅은 회색으로 둔다.
+ */
+.sql-surface {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+[data-theme="light"] .sql-surface {
+  background: #f4f4f5;
+  border-color: #e4e4e7;
+}
+
+/*
+ * 10px 글씨는 굵기 600 아래면 획이 바탕에 녹아, 지정한 대비가 화면까지
+ * 오지 못한다. 이미 굵게 쓴 곳은 건드리지 않고 나머지만 한 단계 올린다.
+ */
+.text-\[10px\]:not(.font-semibold):not(.font-bold):not(.font-black) {
+  font-weight: 600;
+}
+
+/*
+ * 움직임을 줄여 달라고 해 둔 기기.
+ *
+ * 안드로이드·iOS 모두 설정에 "동작 줄이기" 가 있고, 어지럼증 때문에 켜 두는
+ * 사람이 있다. 이 앱들의 움직임은 많지 않다 — 불러오는 동안의 회색 깜빡임,
+ * SQL 실행 중의 뱅뱅이, 누를 때 살짝 줄어드는 것, 그리고 부드러운 스크롤.
+ * 그래도 켜 둔 사람에게는 그 넷이 전부다.
+ *
+ * 다만 뱅뱅이는 멈추면 "멈춰 버렸나" 로 읽힌다. 지우지 않고 천천히 돌린다.
+ */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-spin {
+    animation-duration: 1.8s !important;
+    animation-iteration-count: infinite !important;
+  }
+}
+
+/* ── 그림 (components/figure.tsx) ─────────────────────────
+   색은 톤별 변수 두 개(바탕·선)만 쓴다. 테마가 바뀌면 변수만 바뀐다. */
+:root {
+  --fig-ink: #f4f4f5;
+  --fig-sub: #a1a1aa;
+  --fig-note-ink: #b4b4bd;
+  --fig-halo: #0e0e10;
+  --fig-line: #8e8e99;
+  --fig-shadow: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+  --fig-frame: rgba(255, 255, 255, 0.025);
+  --fig-label: #141417;
+  --t-indigo-bg: rgba(99, 102, 241, 0.2);
+  --t-indigo-ln: #818cf8;
+  --t-emerald-bg: rgba(16, 185, 129, 0.18);
+  --t-emerald-ln: #34d399;
+  --t-amber-bg: rgba(245, 158, 11, 0.18);
+  --t-amber-ln: #fbbf24;
+  --t-rose-bg: rgba(244, 63, 94, 0.18);
+  --t-rose-ln: #fb7185;
+  --t-sky-bg: rgba(14, 165, 233, 0.18);
+  --t-sky-ln: #38bdf8;
+  --t-violet-bg: rgba(139, 92, 246, 0.2);
+  --t-violet-ln: #a78bfa;
+  --t-zinc-bg: rgba(255, 255, 255, 0.06);
+  --t-zinc-ln: #71717a;
+}
+[data-theme="light"] {
+  --fig-ink: #18181b;
+  --fig-sub: #52525b;
+  --fig-note-ink: #52525b;
+  --fig-halo: #ffffff;
+  --fig-line: #8b8b95;
+  --fig-shadow: drop-shadow(0 1px 1.5px rgba(24, 24, 27, 0.1));
+  --fig-frame: #ffffff;
+  --fig-label: #ffffff;
+  --t-indigo-bg: #e0e7ff;
+  --t-indigo-ln: #4f46e5;
+  --t-emerald-bg: #d1fae5;
+  --t-emerald-ln: #059669;
+  --t-amber-bg: #fef3c7;
+  --t-amber-ln: #d97706;
+  --t-rose-bg: #ffe4e6;
+  --t-rose-ln: #e11d48;
+  --t-sky-bg: #e0f2fe;
+  --t-sky-ln: #0284c7;
+  --t-violet-bg: #ede9fe;
+  --t-violet-ln: #7c3aed;
+  --t-zinc-bg: #f4f4f5;
+  --t-zinc-ln: #71717a;
+}
+.t-indigo { --tb: var(--t-indigo-bg); --tl: var(--t-indigo-ln); }
+.t-emerald { --tb: var(--t-emerald-bg); --tl: var(--t-emerald-ln); }
+.t-amber { --tb: var(--t-amber-bg); --tl: var(--t-amber-ln); }
+.t-rose { --tb: var(--t-rose-bg); --tl: var(--t-rose-ln); }
+.t-sky { --tb: var(--t-sky-bg); --tl: var(--t-sky-ln); }
+.t-violet { --tb: var(--t-violet-bg); --tl: var(--t-violet-ln); }
+.t-zinc { --tb: var(--t-zinc-bg); --tl: var(--t-zinc-ln); }
+/* 무채색 선은 상자 테두리보다 한 단계 밝게 — 어두운 바탕에서 화살표가 묻히지 않게 */
+.fig-edge.t-zinc,
+.fig-arrow.t-zinc {
+  --tl: var(--fig-line);
+}
+
+/* 한국어는 낱말 사이에서만 줄을 바꾼다 ("플래/시" 처럼 쪼개지지 않게) */
+.fig {
+  word-break: keep-all;
+}
+.fig-frame {
+  border: 1px solid var(--sheet-line);
+  border-radius: 1rem;
+  background: var(--fig-frame);
+  overflow: hidden;
+}
+.fig-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+  background: var(--t-indigo-ln);
+}
+/* 그림 최대 폭 — 폰에서는 원래 폭의 1.35배, 넓은 화면에서는 1.7배까지 키운다 */
+.fig-svg {
+  max-width: calc(var(--fw, 340px) * 1.35);
+}
+@media (min-width: 768px) {
+  .fig-svg {
+    max-width: calc(var(--fw, 340px) * 1.6);
+  }
+}
+@media (min-width: 1024px) {
+  .fig-svg {
+    max-width: calc(var(--fw, 340px) * 1.7);
+  }
+}
+.fig-svg {
+  text-rendering: geometricPrecision;
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+  padding: 6px;
+  font-family: var(--font-sans);
+}
+.fig-node {
+  fill: var(--tb);
+  stroke: var(--tl);
+  stroke-width: 1.5;
+  filter: var(--fig-shadow);
+}
+/* 묶음 상자(점선)는 그림자 없이 옅게 — 안의 상자가 주인공이다 */
+.fig-group {
+  filter: none;
+  fill-opacity: 0.45;
+}
+.fig-node path,
+.fig-node ellipse {
+  fill: var(--tb);
+  stroke: var(--tl);
+}
+.fig-dashed {
+  stroke-dasharray: 5 4;
+}
+.fig-edge {
+  stroke: var(--tl);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.fig-arrow {
+  fill: var(--tl);
+}
+.fig-ink {
+  fill: var(--fig-ink);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.fig-note-ink {
+  fill: var(--fig-note-ink);
+  font-weight: 500;
+}
+.fig-label {
+  fill: var(--fig-sub);
+  font-weight: 600;
+}
+.fig-sub {
+  fill: var(--fig-sub);
+  font-weight: 600;
+}
+.fig-label-bg {
+  fill: var(--fig-label);
+  stroke: var(--sheet-line);
+  stroke-width: 1;
+}
+.fig-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.fig-grid th,
+.fig-grid td {
+  border: 1px solid var(--sheet-line);
+  padding: 0.4rem 0.45rem;
+  min-width: 1.9rem;
+}
+/* 바깥 테두리는 그림 틀이 맡는다 — 겹선이 생기지 않게 */
+.fig-grid tr > :first-child {
+  border-left: 0;
+}
+.fig-grid tr > :last-child {
+  border-right: 0;
+}
+.fig-grid thead tr:first-child > *,
+.fig-grid tbody:first-child tr:first-child > * {
+  border-top: 0;
+}
+.fig-grid tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.fig-grid th {
+  background: var(--sheet-head);
+  font-weight: 700;
+  color: var(--fig-sub);
+}
+.fig-grid td {
+  color: var(--fig-ink);
+}
+/* 짚을 칸 — 굵은 테두리 대신 옅은 바탕 + 가는 안쪽 선 */
+.fig-mark {
+  background: var(--tb);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tl) 60%, transparent);
+  font-weight: 700;
+}
+.fig-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--tb), color-mix(in srgb, var(--tl) 42%, var(--tb)));
+  border: 1.5px solid var(--tl);
+}
+.fig-bar-val {
+  color: var(--fig-ink);
+}
+.fig-track {
+  border-radius: 6px;
+  background: var(--sheet-head);
+}
+.fig-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+  border-radius: 5px;
+  background: var(--tb);
+  border: 1.5px solid var(--tl);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--fig-ink);
+}
+.fig-field {
+  min-width: 0;
+  padding: 0.45rem 0.25rem;
+  text-align: center;
+  background: var(--tb);
+  border: 1.5px solid var(--tl);
+  margin-left: -1.5px;
+  color: var(--fig-ink);
+}
+.fig-field:first-child {
+  margin-left: 0;
+  border-radius: 0.5rem 0 0 0.5rem;
+}
+.fig-field:last-child {
+  border-radius: 0 0.5rem 0.5rem 0;
+}
+.fig-layer {
+  border-radius: 0.6rem;
+  padding: 0.5rem 0.75rem;
+  text-align: center;
+  background: var(--tb);
+  border: 1.5px solid var(--tl);
+  color: var(--fig-ink);
+}
+
+/* ── 가리고 떠올리기 (RichText 의 굵은 글씨) ── */
+.cloze {
+  display: inline;
+  padding: 0 0.3em;
+  border-radius: 0.35em;
+  background: var(--t-indigo-bg);
+  box-shadow: inset 0 -2px 0 var(--t-indigo-ln);
+  color: transparent;
+  cursor: pointer;
+  user-select: none;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.cloze.open {
+  color: inherit;
+  background: var(--t-emerald-bg);
+  box-shadow: inset 0 -2px 0 var(--t-emerald-ln);
+  font-weight: 700;
+  cursor: default;
+}
+
+
+/* ── 인쇄 (장 한눈에 보기) ── */
+@media print {
+  nav,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .print-sheet {
+    break-inside: avoid;
+  }
+}
+.fig-gridline {
+  stroke: var(--sheet-line);
+  stroke-width: 1;
+}
+.fig-gridline.faint {
+  stroke-dasharray: 2 4;
+  opacity: 0.7;
+}
+/* 선 위에 얹힌 글자 — 바탕색 테두리를 둘러 선이 글자를 가르지 않게 */
+.fig-halo {
+  paint-order: stroke fill;
+  stroke: var(--fig-halo);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
+}
+.fig-axis {
+  stroke: var(--t-zinc-ln);
+  stroke-width: 1.2;
+}
+.fig-curve {
+  stroke-width: 2.4;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.fig-note {
+  fill: var(--tl);
+  font-weight: 700;
+}
+.fig-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 0;
+  border-top: 3px solid var(--tl);
+  border-radius: 2px;
+}
+.fig-swatch.dashed {
+  border-top-style: dashed;
+}
+.fig-field span {
+  overflow-wrap: anywhere;
+}
+
+/* ── 비교표 (개념·강의 노트) ──
+   둥근 틀 안에 넣고, 머리줄은 옅은 남색, 줄무늬, 첫 열은 옆으로 밀어도 고정 */
+.cmp-wrap {
+  border: 1px solid var(--sheet-line);
+  border-radius: 0.9rem;
+  background: var(--cmp-bg);
+  overflow-x: auto;
+}
+.cmp-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  font-variant-numeric: tabular-nums;
+}
+.cmp-table th,
+.cmp-table td {
+  padding: 0.6rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--sheet-line);
+  border-right: 1px solid var(--cmp-col);
+}
+.cmp-table tr > :last-child {
+  border-right: 0;
+}
+.cmp-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.cmp-table th {
+  background: var(--cmp-head);
+  color: var(--fig-ink);
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cmp-table tbody tr:nth-child(even) td {
+  background: var(--sheet-head);
+}
+.cmp-table td:first-child,
+.cmp-table th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--cmp-bg);
+  box-shadow: inset -1px 0 0 var(--sheet-line);
+}
+.cmp-table th:first-child {
+  background: linear-gradient(var(--cmp-head), var(--cmp-head)), var(--cmp-bg);
+}
+.cmp-table tbody tr:nth-child(even) td:first-child {
+  background: linear-gradient(var(--sheet-head), var(--sheet-head)), var(--cmp-bg);
+}
+@media (hover: hover) {
+  .cmp-table tbody tr:hover td {
+    background: var(--cmp-hover);
+  }
+  .cmp-table tbody tr:hover td:first-child {
+    background: linear-gradient(var(--cmp-hover), var(--cmp-hover)), var(--cmp-bg);
+  }
+}
+
+/* ── 수식 (KaTeX) — 해설 글과 크기·색을 맞춘다 ── */
+.tex-inline .katex {
+  font-size: 1.04em;
+}
+.tex-block {
+  display: block;
+  color: var(--fig-ink);
+}
+.tex-block .katex-display {
+  margin: 0.35em 0;
+}
+.tex-block .katex {
+  font-size: 1.08em;
+}
+
+/* PDF별 요약본 인쇄 — 제목만 쪽 끝에 홀로 남지 않게 */
+@media print {
+  .pdf-doc h2 {
+    break-after: avoid;
+  }
+}
+
+/* 글씨 크기 — 본문만 키운다 (길잡이 막대는 그대로). lib/font-scale.ts */
+.text-scale {
+  zoom: var(--fz, 1);
+}
