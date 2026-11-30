@@ -1,0 +1,45 @@
+import type { Course } from "@/lib/types";
+import { withSources } from "@/lib/sources";
+import { balanceMc } from "@/lib/balance";
+import { withEasy } from "@/lib/easy";
+import { EASY } from "./easy";
+import { PDFS, SOURCES } from "./sources";
+import { CHAPTERS } from "./chapters";
+import { CONCEPTS_1 } from "./concepts-1";
+import { CONCEPTS_2 } from "./concepts-2";
+import { CONCEPTS_3 } from "./concepts-3";
+import { CONCEPTS_4 } from "./concepts-4";
+import { QUESTIONS_PDF } from "./questions-pdf";
+import { QUESTIONS_1 } from "./questions-1";
+import { QUESTIONS_2 } from "./questions-2";
+import { QUESTIONS_3 } from "./questions-3";
+import { QUESTIONS_4 } from "./questions-4";
+
+/**
+ * 머신러닝 (5119015-01) — 이건명 교수님 · 기말
+ *
+ * 받은 자료: ML-9 RNN models, ML-10 컴퓨터비전 1~4, ML-11 Transformer(59쪽 판), ML-12 Large Language Model.
+ * 기말 날짜는 자료에 없어 비워 둔다.
+ */
+
+// RNN 퀴즈는 원문의 보기 순서(①~④)를 그대로 두고, 서술형을 객관식으로 바꾼 Transformer 퀴즈와 추가 문제는 정답 위치를 섞는다
+const PDF_FIXED = QUESTIONS_PDF.filter((q) => q.id.startsWith("mlf-pdf-rnn"));
+const PDF_TF = QUESTIONS_PDF.filter((q) => !q.id.startsWith("mlf-pdf-rnn"));
+
+const course: Course = {
+  id: "ml",
+  name: "머신러닝",
+  short: "머신러닝",
+  code: "5119015-01",
+  professor: "이건명 교수님",
+  examNote: "기말고사 날짜는 받은 자료에 없어요 — 설정에서 직접 정할 수 있어요. 범위: ML-9 RNN · ML-10 컴퓨터 비전 1~4 · ML-11 트랜스포머 · ML-12 거대 언어 모델.",
+  englishExam: false,
+  color: "#a855f7",
+  symbol: "🤖",
+  chapters: CHAPTERS,
+  concepts: withSources(withEasy([...CONCEPTS_1, ...CONCEPTS_2, ...CONCEPTS_3, ...CONCEPTS_4], EASY), SOURCES),
+  pdfs: PDFS,
+  questions: [...PDF_FIXED, ...balanceMc([...PDF_TF, ...QUESTIONS_1, ...QUESTIONS_2, ...QUESTIONS_3, ...QUESTIONS_4])],
+};
+
+export default course;
