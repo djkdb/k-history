@@ -1,10 +1,11 @@
 import type { ListenScript } from "@/lib/types";
+import { EXTRA } from "./listen-full-2";
 
 /**
  * 레전드 듣기 완전판 — 소프트웨어공학 기말.
  * 슬라이드 순서대로: 정의는 시험 문장 그대로, 예시는 말로 그려 주고, 끝에는 퀴즈.
  */
-export const LISTEN_FULL: ListenScript[] = [
+const BASE: ListenScript[] = [
   {
     pdf: "#4 Ch4 Requirement Engineering",
     title: "4장 요구공학 (완전판)",
@@ -138,3 +139,5 @@ export const LISTEN_FULL: ListenScript[] = [
     ],
   },
 ];
+
+export const LISTEN_FULL: ListenScript[] = BASE.map((s) => ({ ...s, parts: [...s.parts, ...(EXTRA[s.pdf] ?? [])] }));
