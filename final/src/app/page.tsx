@@ -15,6 +15,7 @@ import { dueCards } from "@/lib/srs";
 import { useApp } from "@/lib/store";
 import { useSync } from "@/lib/sync";
 import { daysUntil } from "@/lib/utils";
+import { notesPdfCopy } from "@/lib/sources";
 
 export default function Home() {
   return (
@@ -183,8 +184,8 @@ function HomeView() {
             <Card className="flex items-center gap-3 border-amber-400/25">
               <FileText size={18} className="shrink-0 text-amber-300" />
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-bold">강의 자료 한글 번역 PDF {nNotes}개</p>
-                <p className="text-[12.5px] text-zinc-400">원본 슬라이드 + 한글 번역 + 필기 · 쪽 번호 원본과 같음</p>
+                <p className="text-[14px] font-bold">{notesPdfCopy(COURSE.notesPdfKind).home} {nNotes}개</p>
+                <p className="text-[12.5px] text-zinc-400">{notesPdfCopy(COURSE.notesPdfKind).homeSub}</p>
               </div>
               <ChevronRight size={16} className="text-zinc-500" />
             </Card>

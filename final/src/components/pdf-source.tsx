@@ -4,7 +4,7 @@ import Link from "next/link";
 import { FileText } from "lucide-react";
 import { COURSE } from "@/lib/course";
 import { BASE } from "@/lib/base";
-import { notesPdfUrl, pageLabel } from "@/lib/sources";
+import { notesPdfCopy, notesPdfUrl, pageLabel } from "@/lib/sources";
 import type { PdfRef } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -43,9 +43,9 @@ export function PdfSource({ refs, className }: { refs?: PdfRef[]; className?: st
               target="_blank"
               rel="noopener"
               className="inline-flex items-center gap-1 rounded-lg border border-amber-400/25 bg-amber-500/[0.08] px-2 py-1 font-semibold text-amber-200 hover:bg-amber-500/15"
-              title="원본 슬라이드 + 한글 번역 + 필기 PDF, 이 쪽으로 열기"
+              title={notesPdfCopy(COURSE.notesPdfKind).chipTitle}
             >
-              ✍ 한글 필기 p.{r.from}
+              ✍ {notesPdfCopy(COURSE.notesPdfKind).chip} p.{r.from}
             </a>
           </span>
         );

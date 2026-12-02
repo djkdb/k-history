@@ -13,7 +13,7 @@ import { countKeys, useCloze } from "@/lib/cloze";
 import { COURSE, CHAPTER_MAP } from "@/lib/course";
 import { usePrintLight } from "@/lib/print";
 import { BASE } from "@/lib/base";
-import { notesPdfUrl, pageLabel, pagesOf, pdfConcepts } from "@/lib/sources";
+import { notesPdfCopy, notesPdfUrl, pageLabel, pagesOf, pdfConcepts } from "@/lib/sources";
 import { useApp } from "@/lib/store";
 import type { Concept, PdfRef } from "@/lib/types";
 
@@ -55,8 +55,8 @@ function Inner({ n }: { n: number }) {
         >
           <span className="text-[20px]">✍</span>
           <span className="min-w-0 flex-1">
-            <span className="block text-[14px] font-bold text-amber-100">한글 번역 + 필기 PDF 열기</span>
-            <span className="block text-[12px] text-zinc-400">원본 슬라이드 옆에 번역 · ★시험 포인트 · ⚠️헷갈리는 것 · 풀이 (쪽 번호 원본과 같음)</span>
+            <span className="block text-[14px] font-bold text-amber-100">{notesPdfCopy(COURSE.notesPdfKind).open}</span>
+            <span className="block text-[12px] text-zinc-400">{notesPdfCopy(COURSE.notesPdfKind).sub}</span>
           </span>
         </a>
       )}

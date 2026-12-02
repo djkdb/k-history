@@ -5,7 +5,7 @@ import { ChevronRight, FileText } from "lucide-react";
 import { Gate } from "@/components/gate";
 import { Card, ProgressBar } from "@/components/ui";
 import { COURSE } from "@/lib/course";
-import { notesPdfUrl, pdfConcepts } from "@/lib/sources";
+import { notesPdfCopy, notesPdfUrl, pdfConcepts } from "@/lib/sources";
 import { BASE } from "@/lib/base";
 import { useApp } from "@/lib/store";
 
@@ -26,7 +26,7 @@ function Inner() {
       <h1 className="text-[22px] font-bold tracking-tight">PDF별 요약</h1>
       <p className="mt-1 text-[13px] leading-relaxed text-zinc-400">
         강의 PDF 하나를 슬라이드 순서대로 — 요약 · 표 · 핵심(쪽 번호) · 쉬운 설명을 한 문서로 읽어요.
-        {COURSE.notesPdf && " ✍ 버튼은 원본 슬라이드에 한글 번역과 필기를 붙인 PDF예요."}
+        {COURSE.notesPdf && notesPdfCopy(COURSE.notesPdfKind).intro}
       </p>
       <div className="mt-4 flex flex-col gap-2">
         {pdfs.map((f, i) => {
@@ -60,7 +60,7 @@ function Inner() {
                 rel="noopener"
                 className="flex items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-500/[0.08] px-3.5 py-2.5 text-[13px] font-semibold text-amber-100"
               >
-                <span>✍</span> 한글 번역 + 필기 PDF 열기
+                <span>✍</span> {notesPdfCopy(COURSE.notesPdfKind).open}
               </a>
             )}
             </div>

@@ -280,6 +280,8 @@ export interface Course {
   skipListen?: string[];
   /** PDF 이름 → 한글 번역·필기를 덧붙인 PDF (과목 폴더 assets/<과목>/ 에 둔 파일 이름) */
   notesPdf?: Record<string, string>;
+  /** notesPdf 의 종류 — "notes": 원본 + 번역 + 필기 (기본), "korean": 슬라이드를 통째로 한국어로 옮긴 판 */
+  notesPdfKind?: "notes" | "korean";
 }
 
 /* ── 기록 ─────────────────────────────────────────────── */

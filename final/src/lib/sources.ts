@@ -30,6 +30,29 @@ export function pdfConcepts(concepts: Concept[], file: string): { c: Concept; re
   return out.sort((a, b) => a.ref.from - b.ref.from || a.ref.to - b.ref.to);
 }
 
+/** 한글 PDF 버튼에 쓸 문구 — 필기본인지, 한국어판 슬라이드인지에 따라 다르다 */
+export function notesPdfCopy(kind: "notes" | "korean" | undefined) {
+  return kind === "korean"
+    ? {
+        intro: " ✍ 버튼은 강의 슬라이드를 한국어로 옮긴 한국어판 PDF예요.",
+        open: "한국어판 PDF 열기",
+        sub: "같은 슬라이드를 한국어로 · 그림도 한국어 · 쪽 번호 원본과 같음",
+        chip: "한국어판",
+        chipTitle: "한국어판 슬라이드 PDF, 이 쪽으로 열기",
+        home: "강의 자료 한국어판 PDF",
+        homeSub: "같은 슬라이드를 한국어로 · 쪽 번호 원본과 같음",
+      }
+    : {
+        intro: " ✍ 버튼은 원본 슬라이드에 한글 번역과 필기를 붙인 PDF예요.",
+        open: "한글 번역 + 필기 PDF 열기",
+        sub: "원본 슬라이드 옆에 번역 · ★시험 포인트 · ⚠️헷갈리는 것 · 풀이 (쪽 번호 원본과 같음)",
+        chip: "한글 필기",
+        chipTitle: "원본 슬라이드 + 한글 번역 + 필기 PDF, 이 쪽으로 열기",
+        home: "강의 자료 한글 번역 PDF",
+        homeSub: "원본 슬라이드 + 한글 번역 + 필기 · 쪽 번호 원본과 같음",
+      };
+}
+
 /** 한글 필기 PDF 주소 — 없으면 null */
 export function notesPdfUrl(notes: Record<string, string> | undefined, file: string, base: string): string | null {
   const f = notes?.[file];
