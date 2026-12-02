@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
   Eraser,
+  File,
   ExternalLink,
   Hand,
   Highlighter,
@@ -12,6 +15,7 @@ import {
   PenLine,
   Plus,
   Redo2,
+  Rows3,
   Trash2,
   Undo2,
 } from "lucide-react";
@@ -29,6 +33,9 @@ import { cn } from "@/lib/utils";
  *   touchmove 를 막아 둔다 — 손가락 스크롤은 그대로 둔다.
  * - 펜 압력에 따라 굵기가 달라진다. 형광펜은 반투명, 지우개는 닿은 획을 통째로 지운다.
  * - 획은 쪽마다 IndexedDB 에 저장된다(lib/ink). 되돌리기는 이 화면에 있는 동안만.
+ * - 보기는 둘: "한 쪽씩"(기본 — 한 쪽이 화면을 꽉 채우고, 가로로 돌리면 높이에 맞춘다.
+ *   아래 큰 버튼·손가락 좌우 밀기·키보드 ←→ 로 넘긴다) · "이어 보기"(세로 스크롤).
+ * - 앱의 아래 메뉴를 덮고 화면 전체를 쓴다.
  */
 
 type Tool = InkTool | "eraser";
@@ -47,9 +54,11 @@ interface Pref {
   size: number;
   finger: boolean;
   zoom: number;
+  /** 한 쪽씩 · 이어 보기 */
+  mode: "page" | "scroll";
 }
 
-const DEFAULT_PREF: Pref = { tool: "pen", penColor: PEN_COLORS[0], hlColor: HL_COLORS[0], size: 1, finger: false, zoom: 1 };
+const DEFAULT_PREF: Pref = { tool: "pen", penColor: PEN_COLORS[0], hlColor: HL_COLORS[0], size: 1, finger: false, zoom: 1, mode: "page" };
 
 function readPref(): Pref {
   try {
@@ -92,6 +101,7 @@ export function InkViewer({
   const redrawers = useRef(new Map<number, () => void>());
   const listRef = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  const [height, setHeight] = useState(0);
 
   useEffect(() => setPref(readPref()), []);
   const updatePref = useCallback((p: Partial<Pref>) => {
@@ -142,10 +152,19 @@ export function InkViewer({
   useEffect(() => {
     const el = listRef.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    // 화면을 돌리면(가로·세로) 크기가 바뀌고, 쪽 크기도 다시 맞춘다
+    const measure = () => {
+      setWidth(el.clientWidth);
+      setHeight(el.clientHeight);
+    };
+    const ro = new ResizeObserver(measure);
     ro.observe(el);
-    setWidth(el.clientWidth);
-    return () => ro.disconnect();
+    window.addEventListener("orientationchange", measure);
+    measure();
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("orientationchange", measure);
+    };
   }, [pdf]);
 
   /* 처음 열 때 해당 쪽으로 */
@@ -153,12 +172,37 @@ export function InkViewer({
   useEffect(() => {
     if (!pdf || !width || jumped.current) return;
     jumped.current = true;
-    if (startPage && startPage > 1) {
+    if (startPage) setCur(Math.min(Math.max(1, startPage), pdf.numPages));
+    if (pref.mode === "scroll" && startPage && startPage > 1) {
       requestAnimationFrame(() =>
         document.getElementById(`ink-p${Math.min(startPage, pdf.numPages)}`)?.scrollIntoView({ block: "start" }),
       );
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pdf, width, startPage]);
+
+  /* 보기를 바꾸면 보던 쪽을 이어서 */
+  const prevMode = useRef(pref.mode);
+  useEffect(() => {
+    if (prevMode.current === pref.mode) return;
+    prevMode.current = pref.mode;
+    if (pref.mode === "scroll") requestAnimationFrame(() => document.getElementById(`ink-p${cur}`)?.scrollIntoView({ block: "start" }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pref.mode]);
+
+  const total = pdf?.numPages ?? 0;
+  const go = useCallback((d: number) => setCur((c) => Math.min(Math.max(1, c + d), total || 1)), [total]);
+
+  /* 키보드 ←→ (한 쪽씩) */
+  useEffect(() => {
+    if (pref.mode !== "page") return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight" || e.key === "PageDown") go(1);
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") go(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pref.mode, go]);
 
   const getStrokes = useCallback(async (page: number) => {
     const have = strokes.current.get(page);
@@ -222,19 +266,23 @@ export function InkViewer({
 
   /* 보이는 쪽 번호 */
   useEffect(() => {
-    if (!pdf) return;
+    if (!pdf || pref.mode !== "scroll") return;
     const io = new IntersectionObserver(
       (es) => {
         const vis = es.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
         if (vis) setCur(Number((vis.target as HTMLElement).dataset.page));
       },
-      { threshold: [0.25, 0.5, 0.75] },
+      { root: listRef.current, threshold: [0.25, 0.5, 0.75] },
     );
     document.querySelectorAll("[data-page]").forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, [pdf, width]);
+  }, [pdf, width, pref.mode]);
 
   const pageWidth = Math.round(width * pref.zoom);
+  // 한 쪽씩: 쪽 전체가 보이도록 너비·높이 중 작은 쪽에 맞춘다 (가로 화면이면 높이에 맞춤)
+  const curAspect = aspect[cur - 1] ?? aspect[0] ?? 0.75;
+  const fitWidth = Math.max(0, Math.floor(Math.min(width - 12, (height - 12) / curAspect)));
+  const singleWidth = Math.round(fitWidth * pref.zoom);
   const tool = pref.tool;
   const color = tool === "hl" ? pref.hlColor : pref.penColor;
   const size = tool === "eraser" ? 0 : SIZES[tool][pref.size] ?? SIZES[tool][1];
@@ -242,9 +290,12 @@ export function InkViewer({
   const inkedList = useMemo(() => [...inked].sort((a, b) => a - b), [inked]);
 
   return (
-    <div className="ink-view -mx-4 sm:-mx-6 lg:mx-0">
+    <div
+      className="ink-view fixed inset-0 z-[70] flex flex-col bg-zinc-950"
+      style={{ paddingTop: "env(safe-area-inset-top)", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}
+    >
       {/* 도구 막대 */}
-      <div className="sticky top-0 z-30 border-b border-white/10 bg-zinc-950/90 px-2 py-1.5 backdrop-blur">
+      <div className="shrink-0 border-b border-white/10 bg-zinc-950 px-2 py-1.5">
         <div className="flex items-center gap-1.5">
           <Link href={backHref} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-zinc-300" aria-label="뒤로">
             <ArrowLeft size={18} />
@@ -306,6 +357,13 @@ export function InkViewer({
             <Trash2 size={16} />
           </ToolBtn>
           <span className="mx-1 h-6 w-px shrink-0 bg-white/10" />
+          <ToolBtn
+            on={pref.mode === "page"}
+            onClick={() => updatePref({ mode: pref.mode === "page" ? "scroll" : "page" })}
+            label={pref.mode === "page" ? "한 쪽씩 보는 중 — 누르면 이어 보기" : "이어 보는 중 — 누르면 한 쪽씩"}
+          >
+            {pref.mode === "page" ? <File size={17} /> : <Rows3 size={17} />}
+          </ToolBtn>
           <ToolBtn on={pref.finger} onClick={() => updatePref({ finger: !pref.finger })} label={pref.finger ? "손가락으로도 쓰는 중 (끄면 손가락은 스크롤만)" : "손가락은 스크롤만 — 누르면 손가락으로도 써요"}>
             <Hand size={17} />
           </ToolBtn>
@@ -332,7 +390,11 @@ export function InkViewer({
               <button
                 key={p}
                 type="button"
-                onClick={() => document.getElementById(`ink-p${p}`)?.scrollIntoView({ block: "start", behavior: "smooth" })}
+                onClick={() =>
+                  pref.mode === "page"
+                    ? setCur(p)
+                    : document.getElementById(`ink-p${p}`)?.scrollIntoView({ block: "start", behavior: "smooth" })
+                }
                 className={cn("shrink-0 rounded-md px-1.5 py-0.5 tabular-nums", p === cur ? "bg-amber-500/20 text-amber-100" : "bg-white/5")}
               >
                 {p}
@@ -342,45 +404,86 @@ export function InkViewer({
         )}
       </div>
 
-      <div ref={listRef} className="overflow-x-auto">
+      <div ref={listRef} className="min-h-0 flex-1 overflow-auto overscroll-contain">
         {err && (
           <p className="px-4 py-10 text-center text-[14px] text-rose-300">
             PDF를 열지 못했어요. 인터넷 연결을 확인해 주세요. ({err})
           </p>
         )}
         {!pdf && !err && <p className="px-4 py-16 text-center text-[14px] text-zinc-400">PDF 여는 중…</p>}
-        {pdf && pageWidth > 0 && (
+        {pdf && pref.mode === "page" && singleWidth > 0 && (
+          <div
+            className="flex items-center justify-center p-1.5"
+            style={{ minWidth: "100%", minHeight: "100%", width: singleWidth + 12 }}
+          >
+            {renderPage(cur, singleWidth)}
+          </div>
+        )}
+        {pdf && pref.mode === "scroll" && pageWidth > 0 && (
           <div className="flex flex-col items-center gap-3 py-3" style={{ width: pageWidth, minWidth: "100%" }}>
-            {pages.map((n) => (
-              <InkPage
-                key={n}
-                pdf={pdf}
-                n={n}
-                width={pageWidth - 8}
-                aspect={aspect[n - 1] ?? aspect[0] ?? 0.75}
-                tool={tool}
-                color={color}
-                size={size}
-                finger={pref.finger}
-                getStrokes={getStrokes}
-                commit={commit}
-                record={record}
-                registerRedraw={(fn) => {
-                  if (fn) redrawers.current.set(n, fn);
-                  else redrawers.current.delete(n);
-                }}
-              />
-            ))}
+            {pages.map((n) => renderPage(n, pageWidth - 8))}
+            <p className="px-4 pb-6 pt-2 text-center text-[12px] leading-relaxed text-zinc-500">
+              Apple Pencil·마우스로 바로 써요. 손가락은 스크롤만 해요 (✋ 를 켜면 손가락으로도 써요).
+              <br />
+              필기는 이 기기에 저장돼요 — 기록 코드로 다른 기기에 옮겨지지는 않아요.
+            </p>
           </div>
         )}
       </div>
-      <p className="px-4 pb-8 pt-2 text-center text-[12px] leading-relaxed text-zinc-500">
-        Apple Pencil·마우스로 바로 써요. 손가락은 스크롤만 해요 (✋ 를 켜면 손가락으로도 써요).
-        <br />
-        필기는 이 기기에 저장돼요 — 기록 코드로 다른 기기에 옮겨지지는 않아요.
-      </p>
+
+      {/* 한 쪽씩: 넘기기 */}
+      {pdf && pref.mode === "page" && (
+        <div
+          className="flex shrink-0 items-center gap-2 border-t border-white/10 bg-zinc-950 px-2 pt-1.5"
+          style={{ paddingBottom: "max(6px, env(safe-area-inset-bottom))" }}
+        >
+          <button
+            type="button"
+            onClick={() => go(-1)}
+            disabled={cur <= 1}
+            className="flex h-12 flex-1 items-center justify-center gap-1 rounded-2xl bg-white/[0.07] text-[15px] font-semibold text-zinc-100 active:bg-white/15 disabled:opacity-30"
+          >
+            <ChevronLeft size={22} /> 이전 쪽
+          </button>
+          <span className="w-20 shrink-0 text-center text-[13px] tabular-nums text-zinc-300">
+            {cur} / {total}
+          </span>
+          <button
+            type="button"
+            onClick={() => go(1)}
+            disabled={cur >= total}
+            className="flex h-12 flex-1 items-center justify-center gap-1 rounded-2xl bg-sky-500/20 text-[15px] font-semibold text-sky-50 active:bg-sky-500/30 disabled:opacity-30"
+          >
+            다음 쪽 <ChevronRight size={22} />
+          </button>
+        </div>
+      )}
     </div>
   );
+
+  function renderPage(n: number, w: number) {
+    return (
+      <InkPage
+        key={n}
+        pdf={pdf!}
+        n={n}
+        width={w}
+        aspect={aspect[n - 1] ?? aspect[0] ?? 0.75}
+        tool={tool}
+        color={color}
+        size={size}
+        finger={pref.finger}
+        onSwipe={pref.mode === "page" && pref.zoom === 1 ? go : undefined}
+        getStrokes={getStrokes}
+        commit={commit}
+        record={record}
+        registerRedraw={(fn) => {
+          if (fn) redrawers.current.set(n, fn);
+          else redrawers.current.delete(n);
+        }}
+      />
+    );
+  }
 }
 
 function ToolBtn({
@@ -425,6 +528,7 @@ function InkPage({
   color,
   size,
   finger,
+  onSwipe,
   getStrokes,
   commit,
   record,
@@ -438,6 +542,8 @@ function InkPage({
   color: string;
   size: number;
   finger: boolean;
+  /** 한 쪽씩 볼 때 손가락으로 좌우로 밀면 쪽을 넘긴다 (+1 다음, -1 이전) */
+  onSwipe?: (d: number) => void;
   getStrokes: (page: number) => Promise<Stroke[]>;
   commit: (page: number, next: Stroke[]) => void;
   record: (a: Action) => void;
@@ -548,7 +654,13 @@ function InkPage({
     commit(n, list.filter((s) => !hit.includes(s)));
   };
 
+  const swipe = useRef<{ id: number; x: number; y: number } | null>(null);
+
   const onDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerType === "touch" && !finger && onSwipe) {
+      swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      return;
+    }
     if (e.button > 0 || !canWrite(e)) return;
     if (drawing.current) return;
     e.preventDefault();
@@ -587,6 +699,14 @@ function InkPage({
   };
 
   const onUp = async (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const sw = swipe.current;
+    if (sw && sw.id === e.pointerId) {
+      swipe.current = null;
+      const dx = e.clientX - sw.x;
+      const dy = e.clientY - sw.y;
+      if (e.type === "pointerup" && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) onSwipe?.(dx < 0 ? 1 : -1);
+      return;
+    }
     const d = drawing.current;
     if (!d || d.id !== e.pointerId) return;
     drawing.current = null;
@@ -630,7 +750,7 @@ function InkPage({
       data-page={n}
       className="relative shrink-0 overflow-hidden rounded-sm bg-white shadow-lg shadow-black/30"
       // 쪽으로 이동할 때 위의 도구 막대에 가리지 않게
-      style={{ width, height, scrollMarginTop: 132 }}
+      style={{ width, height, scrollMarginTop: 8 }}
     >
       <canvas ref={pdfCanvas} className="absolute inset-0 h-full w-full" />
       <canvas ref={inkCanvas} className="pointer-events-none absolute inset-0 h-full w-full" style={{ mixBlendMode: "multiply" }} />
@@ -639,7 +759,7 @@ function InkPage({
         className="absolute inset-0 h-full w-full select-none"
         style={{
           mixBlendMode: "multiply",
-          touchAction: finger ? "none" : "pan-x pan-y pinch-zoom",
+          touchAction: finger || onSwipe ? (finger ? "none" : "pinch-zoom") : "pan-x pan-y pinch-zoom",
           WebkitUserSelect: "none",
           WebkitTouchCallout: "none",
           cursor: tool === "eraser" ? "cell" : "crosshair",
