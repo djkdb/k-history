@@ -34,13 +34,13 @@ export function pdfConcepts(concepts: Concept[], file: string): { c: Concept; re
 export function notesPdfCopy(kind: "notes" | "korean" | undefined) {
   return kind === "korean"
     ? {
-        intro: " ✍ 버튼은 강의 슬라이드를 한국어로 옮긴 한국어판 PDF예요.",
-        open: "한국어판 PDF 열기",
-        sub: "같은 슬라이드를 한국어로 · 그림도 한국어 · 쪽 번호 원본과 같음",
+        intro: " ✏️ 버튼은 강의 슬라이드를 한국어로 옮긴 한국어판 PDF예요 — 앱 안에서 보며 Apple Pencil로 필기할 수 있어요.",
+        open: "한국어판 보며 필기하기",
+        sub: "같은 슬라이드를 한국어로 · Apple Pencil로 바로 필기 · 쪽 번호 원본과 같음",
         chip: "한국어판",
-        chipTitle: "한국어판 슬라이드 PDF, 이 쪽으로 열기",
+        chipTitle: "한국어판 슬라이드를 이 쪽에서 열어 필기",
         home: "강의 자료 한국어판 PDF",
-        homeSub: "같은 슬라이드를 한국어로 · 쪽 번호 원본과 같음",
+        homeSub: "같은 슬라이드를 한국어로 · Apple Pencil 필기 · 쪽 번호 원본과 같음",
       }
     : {
         intro: " ✍ 버튼은 원본 슬라이드에 한글 번역과 필기를 붙인 PDF예요.",
