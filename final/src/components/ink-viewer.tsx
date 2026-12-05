@@ -204,6 +204,29 @@ export function InkViewer({
     return () => window.removeEventListener("keydown", onKey);
   }, [pref.mode, go]);
 
+  /* 필기 화면에서는 브라우저 확대·축소를 막는다 — 펜을 쓰다 손바닥·손가락 두 개가 닿아도
+     화면이 커지거나 작아지지 않게 (iPad Safari 의 gesture 이벤트, 두 손가락 touchmove, Ctrl+휠).
+     확대가 필요하면 도구 막대의 −/+ 를 쓴다. */
+  useEffect(() => {
+    const stopGesture = (e: Event) => e.preventDefault();
+    const stopMulti = (e: TouchEvent) => {
+      if (e.touches.length > 1) e.preventDefault();
+    };
+    const stopWheel = (e: WheelEvent) => {
+      if (e.ctrlKey) e.preventDefault();
+    };
+    document.addEventListener("gesturestart", stopGesture, { passive: false });
+    document.addEventListener("gesturechange", stopGesture, { passive: false });
+    document.addEventListener("touchmove", stopMulti, { passive: false });
+    window.addEventListener("wheel", stopWheel, { passive: false });
+    return () => {
+      document.removeEventListener("gesturestart", stopGesture);
+      document.removeEventListener("gesturechange", stopGesture);
+      document.removeEventListener("touchmove", stopMulti);
+      window.removeEventListener("wheel", stopWheel);
+    };
+  }, []);
+
   const getStrokes = useCallback(async (page: number) => {
     const have = strokes.current.get(page);
     if (have) return have;
@@ -281,7 +304,7 @@ export function InkViewer({
   const pageWidth = Math.round(width * pref.zoom);
   // 한 쪽씩: 쪽 전체가 보이도록 너비·높이 중 작은 쪽에 맞춘다 (가로 화면이면 높이에 맞춤)
   const curAspect = aspect[cur - 1] ?? aspect[0] ?? 0.75;
-  const fitWidth = Math.max(0, Math.floor(Math.min(width - 12, (height - 12) / curAspect)));
+  const fitWidth = Math.max(0, Math.floor(Math.min(width - 4, (height - 4) / curAspect)));
   const singleWidth = Math.round(fitWidth * pref.zoom);
   const tool = pref.tool;
   const color = tool === "hl" ? pref.hlColor : pref.penColor;
@@ -294,42 +317,61 @@ export function InkViewer({
       className="ink-view fixed inset-0 z-[70] flex flex-col bg-zinc-950"
       style={{ paddingTop: "env(safe-area-inset-top)", paddingLeft: "env(safe-area-inset-left)", paddingRight: "env(safe-area-inset-right)" }}
     >
-      {/* 도구 막대 */}
-      <div className="shrink-0 border-b border-white/10 bg-zinc-950 px-2 py-1.5">
-        <div className="flex items-center gap-1.5">
-          <Link href={backHref} className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-zinc-300" aria-label="뒤로">
-            <ArrowLeft size={18} />
+      {/* 도구 막대 — 한 줄로 얇게 (쪽 넘기기도 여기에) */}
+      <div className="shrink-0 border-b border-white/10 bg-zinc-950 px-1 py-0.5">
+        <div className="flex items-center gap-0.5 overflow-x-auto">
+          <Link href={backHref} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-zinc-300" aria-label={`뒤로 — ${title}`} title={title}>
+            <ArrowLeft size={17} />
           </Link>
-          <p className="min-w-0 flex-1 truncate text-[13px] font-semibold text-zinc-200">{title}</p>
-          <span className="shrink-0 text-[12px] tabular-nums text-zinc-400">
-            {pdf ? `${cur} / ${pdf.numPages}` : ""}
-          </span>
-          <a href={url} target="_blank" rel="noopener" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-zinc-400" title="PDF 파일 그대로 열기">
-            <ExternalLink size={16} />
-          </a>
-        </div>
-        <div className="mt-1 flex items-center gap-1 overflow-x-auto pb-0.5">
+          {pref.mode === "page" && pdf && (
+            <>
+              <button
+                type="button"
+                onClick={() => go(-1)}
+                disabled={cur <= 1}
+                className="grid h-8 w-9 shrink-0 place-items-center rounded-lg bg-white/[0.07] text-zinc-100 active:bg-white/15 disabled:opacity-30"
+                aria-label="이전 쪽"
+              >
+                <ChevronLeft size={19} />
+              </button>
+              <span className="w-[58px] shrink-0 text-center text-[12px] tabular-nums text-zinc-300">
+                {cur} / {total}
+              </span>
+              <button
+                type="button"
+                onClick={() => go(1)}
+                disabled={cur >= total}
+                className="grid h-8 w-9 shrink-0 place-items-center rounded-lg bg-sky-500/25 text-sky-50 active:bg-sky-500/35 disabled:opacity-30"
+                aria-label="다음 쪽"
+              >
+                <ChevronRight size={19} />
+              </button>
+            </>
+          )}
+          {pref.mode === "scroll" && (
+            <span className="shrink-0 px-1 text-[12px] tabular-nums text-zinc-400">{pdf ? `${cur} / ${pdf.numPages}` : ""}</span>
+          )}
+          <span className="mx-0.5 h-5 w-px shrink-0 bg-white/10" />
           <ToolBtn on={tool === "pen"} onClick={() => updatePref({ tool: "pen" })} label="펜">
-            <PenLine size={17} />
+            <PenLine size={16} />
           </ToolBtn>
           <ToolBtn on={tool === "hl"} onClick={() => updatePref({ tool: "hl" })} label="형광펜">
-            <Highlighter size={17} />
+            <Highlighter size={16} />
           </ToolBtn>
           <ToolBtn on={tool === "eraser"} onClick={() => updatePref({ tool: "eraser" })} label="지우개 (닿은 획을 지워요)">
-            <Eraser size={17} />
+            <Eraser size={16} />
           </ToolBtn>
-          <span className="mx-1 h-6 w-px shrink-0 bg-white/10" />
           {tool !== "eraser" &&
             (tool === "hl" ? HL_COLORS : PEN_COLORS).map((c) => (
               <button
                 key={c}
                 type="button"
                 onClick={() => updatePref(tool === "hl" ? { hlColor: c } : { penColor: c })}
-                className={cn("grid h-9 w-8 shrink-0 place-items-center rounded-xl", c === color && "bg-white/10")}
+                className={cn("grid h-8 w-7 shrink-0 place-items-center rounded-lg", c === color && "bg-white/10")}
                 aria-label={`색 ${c}`}
               >
                 <span
-                  className={cn("block h-5 w-5 rounded-full border", c === color ? "border-white" : "border-white/30")}
+                  className={cn("block h-[18px] w-[18px] rounded-full border", c === color ? "border-white" : "border-white/30")}
                   style={{ background: c }}
                 />
               </button>
@@ -340,68 +382,72 @@ export function InkViewer({
                 key={i}
                 type="button"
                 onClick={() => updatePref({ size: i })}
-                className={cn("grid h-9 w-8 shrink-0 place-items-center rounded-xl", pref.size === i && "bg-white/10")}
+                className={cn("grid h-8 w-7 shrink-0 place-items-center rounded-lg", pref.size === i && "bg-white/10")}
                 aria-label={["가늘게", "보통", "굵게"][i]}
               >
                 <span className="block rounded-full bg-zinc-200" style={{ width: 4 + i * 4, height: 4 + i * 4 }} />
               </button>
             ))}
-          <span className="mx-1 h-6 w-px shrink-0 bg-white/10" />
+          <span className="mx-0.5 h-5 w-px shrink-0 bg-white/10" />
           <ToolBtn onClick={doUndo} disabled={!undo.length} label="되돌리기">
-            <Undo2 size={17} />
+            <Undo2 size={16} />
           </ToolBtn>
           <ToolBtn onClick={doRedo} disabled={!redo.length} label="다시 하기">
-            <Redo2 size={17} />
+            <Redo2 size={16} />
           </ToolBtn>
           <ToolBtn onClick={() => void clearPage()} label="이 쪽 필기 모두 지우기">
-            <Trash2 size={16} />
+            <Trash2 size={15} />
           </ToolBtn>
-          <span className="mx-1 h-6 w-px shrink-0 bg-white/10" />
+          <span className="mx-0.5 h-5 w-px shrink-0 bg-white/10" />
           <ToolBtn
             on={pref.mode === "page"}
             onClick={() => updatePref({ mode: pref.mode === "page" ? "scroll" : "page" })}
             label={pref.mode === "page" ? "한 쪽씩 보는 중 — 누르면 이어 보기" : "이어 보는 중 — 누르면 한 쪽씩"}
           >
-            {pref.mode === "page" ? <File size={17} /> : <Rows3 size={17} />}
+            {pref.mode === "page" ? <File size={16} /> : <Rows3 size={16} />}
           </ToolBtn>
-          <ToolBtn on={pref.finger} onClick={() => updatePref({ finger: !pref.finger })} label={pref.finger ? "손가락으로도 쓰는 중 (끄면 손가락은 스크롤만)" : "손가락은 스크롤만 — 누르면 손가락으로도 써요"}>
-            <Hand size={17} />
+          <ToolBtn on={pref.finger} onClick={() => updatePref({ finger: !pref.finger })} label={pref.finger ? "손가락으로도 쓰는 중 (끄면 손가락은 넘기기·스크롤만)" : "손가락은 넘기기·스크롤만 — 누르면 손가락으로도 써요"}>
+            <Hand size={16} />
           </ToolBtn>
           <ToolBtn
             onClick={() => updatePref({ zoom: ZOOMS[Math.max(0, ZOOMS.indexOf(pref.zoom) - 1)] ?? 1 })}
             disabled={pref.zoom <= ZOOMS[0]}
             label="작게"
           >
-            <Minus size={16} />
+            <Minus size={15} />
           </ToolBtn>
-          <span className="w-10 shrink-0 text-center text-[12px] tabular-nums text-zinc-400">{Math.round(pref.zoom * 100)}%</span>
+          <span className="w-9 shrink-0 text-center text-[11.5px] tabular-nums text-zinc-400">{Math.round(pref.zoom * 100)}%</span>
           <ToolBtn
             onClick={() => updatePref({ zoom: ZOOMS[Math.min(ZOOMS.length - 1, ZOOMS.indexOf(pref.zoom) + 1)] ?? 1 })}
             disabled={pref.zoom >= ZOOMS[ZOOMS.length - 1]}
             label="크게"
           >
-            <Plus size={16} />
+            <Plus size={15} />
           </ToolBtn>
+          <a href={url} target="_blank" rel="noopener" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-zinc-400" title="PDF 파일 그대로 열기">
+            <ExternalLink size={15} />
+          </a>
+          {inkedList.length > 0 && (
+            <>
+              <span className="mx-0.5 h-5 w-px shrink-0 bg-white/10" />
+              <span className="shrink-0 text-[11px] text-zinc-500">필기</span>
+              {inkedList.map((p) => (
+                <button
+                  key={p}
+                  type="button"
+                  onClick={() =>
+                    pref.mode === "page"
+                      ? setCur(p)
+                      : document.getElementById(`ink-p${p}`)?.scrollIntoView({ block: "start", behavior: "smooth" })
+                  }
+                  className={cn("shrink-0 rounded-md px-1.5 py-0.5 text-[11.5px] tabular-nums", p === cur ? "bg-amber-500/20 text-amber-100" : "bg-white/5 text-zinc-400")}
+                >
+                  {p}
+                </button>
+              ))}
+            </>
+          )}
         </div>
-        {inkedList.length > 0 && (
-          <div className="mt-1 flex items-center gap-1 overflow-x-auto text-[11.5px] text-zinc-400">
-            <span className="shrink-0">필기한 쪽</span>
-            {inkedList.map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() =>
-                  pref.mode === "page"
-                    ? setCur(p)
-                    : document.getElementById(`ink-p${p}`)?.scrollIntoView({ block: "start", behavior: "smooth" })
-                }
-                className={cn("shrink-0 rounded-md px-1.5 py-0.5 tabular-nums", p === cur ? "bg-amber-500/20 text-amber-100" : "bg-white/5")}
-              >
-                {p}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
       <div ref={listRef} className="min-h-0 flex-1 overflow-auto overscroll-contain">
@@ -413,8 +459,8 @@ export function InkViewer({
         {!pdf && !err && <p className="px-4 py-16 text-center text-[14px] text-zinc-400">PDF 여는 중…</p>}
         {pdf && pref.mode === "page" && singleWidth > 0 && (
           <div
-            className="flex items-center justify-center p-1.5"
-            style={{ minWidth: "100%", minHeight: "100%", width: singleWidth + 12 }}
+            className="flex items-center justify-center p-0.5"
+            style={{ minWidth: "100%", minHeight: "100%", width: singleWidth + 4 }}
           >
             {renderPage(cur, singleWidth)}
           </div>
@@ -431,33 +477,6 @@ export function InkViewer({
         )}
       </div>
 
-      {/* 한 쪽씩: 넘기기 */}
-      {pdf && pref.mode === "page" && (
-        <div
-          className="flex shrink-0 items-center gap-2 border-t border-white/10 bg-zinc-950 px-2 pt-1.5"
-          style={{ paddingBottom: "max(6px, env(safe-area-inset-bottom))" }}
-        >
-          <button
-            type="button"
-            onClick={() => go(-1)}
-            disabled={cur <= 1}
-            className="flex h-12 flex-1 items-center justify-center gap-1 rounded-2xl bg-white/[0.07] text-[15px] font-semibold text-zinc-100 active:bg-white/15 disabled:opacity-30"
-          >
-            <ChevronLeft size={22} /> 이전 쪽
-          </button>
-          <span className="w-20 shrink-0 text-center text-[13px] tabular-nums text-zinc-300">
-            {cur} / {total}
-          </span>
-          <button
-            type="button"
-            onClick={() => go(1)}
-            disabled={cur >= total}
-            className="flex h-12 flex-1 items-center justify-center gap-1 rounded-2xl bg-sky-500/20 text-[15px] font-semibold text-sky-50 active:bg-sky-500/30 disabled:opacity-30"
-          >
-            다음 쪽 <ChevronRight size={22} />
-          </button>
-        </div>
-      )}
     </div>
   );
 
@@ -508,7 +527,7 @@ function ToolBtn({
       aria-label={label}
       aria-pressed={on}
       className={cn(
-        "grid h-9 w-9 shrink-0 place-items-center rounded-xl text-zinc-300 transition-colors disabled:opacity-30",
+        "grid h-8 w-8 shrink-0 place-items-center rounded-lg text-zinc-300 transition-colors disabled:opacity-30",
         on && "bg-sky-500/20 text-sky-100",
       )}
     >
@@ -759,7 +778,8 @@ function InkPage({
         className="absolute inset-0 h-full w-full select-none"
         style={{
           mixBlendMode: "multiply",
-          touchAction: finger || onSwipe ? (finger ? "none" : "pinch-zoom") : "pan-x pan-y pinch-zoom",
+          // 핀치 확대 금지 — 펜을 쓰다 손바닥이 닿아도 화면이 커지거나 작아지지 않게
+          touchAction: finger || onSwipe ? "none" : "pan-x pan-y",
           WebkitUserSelect: "none",
           WebkitTouchCallout: "none",
           cursor: tool === "eraser" ? "cell" : "crosshair",
