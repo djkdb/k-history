@@ -39,6 +39,22 @@ const course: Course = {
   chapters: CHAPTERS,
   concepts: withSources(withEasy([...CONCEPTS_1, ...CONCEPTS_2, ...CONCEPTS_3, ...CONCEPTS_4], EASY), SOURCES),
   pdfs: PDFS,
+  // 강의 슬라이드가 대부분 한국어라 원본 그대로 앱 안에서 필기한다.
+  // Transformer 는 self-attention 그림이 한 칸씩 늘어나는 애니메이션 쪽(12~18쪽)을 빼고 완성된 19쪽만 남겼다.
+  notesPdf: {
+    "ML-9 딥러닝 - RNN models": "ml-1.pdf",
+    "ML-10 컴퓨터비전-1": "ml-2.pdf",
+    "ML-10 컴퓨터비전-2": "ml-3.pdf",
+    "ML-10 컴퓨터비전-3": "ml-4.pdf",
+    "ML-10 컴퓨터비전-4": "ml-5.pdf",
+    "ML-11 Transformer": "ml-6.pdf",
+    "ML-12 Large Language Model": "ml-7.pdf",
+  },
+  notesPdfKind: "slides",
+  // [원래 쪽 i(0부터) → 필기 PDF 쪽]
+  notesPdfPages: {
+    "ML-11 Transformer": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 12, 12, 12, 12, 12, 12, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52],
+  },
   questions: [...PDF_FIXED, ...balanceMc([...PDF_TF, ...QUESTIONS_1, ...QUESTIONS_2, ...QUESTIONS_3, ...QUESTIONS_4])],
 };
 
