@@ -8,6 +8,8 @@ const F = [
   "Lecture 10. Query Processing and Optimization",
   "Practice. Ubuntu on VirtualBox → MySQL",
   "Ch03. SQL 기초 ① (12주차 실습)",
+  "Lecture 11. Transactions",
+  "Lab #5·#6. DDL과 DML (14주차 실습)",
 ] as const;
 
 export const PDFS: string[] = [...F];
@@ -60,4 +62,19 @@ export const SOURCES: Record<string, PdfRef[]> = {
   "sql-orderby": [r(5, 18)],
   "sql-aggregate": [r(5, 19)],
   "sql-groupby-having": [r(5, 20, 21)],
+  "txn-acid": [r(6, 2, 3)],
+  "txn-states": [r(6, 4)],
+  "concurrent-exec": [r(6, 5)],
+  "lost-update": [r(6, 6)],
+  "uncommitted-dependency": [r(6, 7)],
+  "inconsistent-analysis": [r(6, 8)],
+  "schedule": [r(6, 9, 10)],
+  "serializability": [r(6, 11, 12)],
+  "conflict": [r(6, 13)],
+  "precedence-graph": [r(6, 14, 16), r(6, 18)],
+  "sql-create": [r(7, 2, 4)],
+  "sql-constraints": [r(7, 5, 6), r(7, 20)],
+  "sql-alter-drop": [r(7, 7, 10), r(7, 20, 21)],
+  "sql-insert": [r(7, 12, 13), r(7, 21)],
+  "sql-update-delete": [r(7, 14, 18), r(7, 22)],
 };

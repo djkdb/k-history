@@ -79,6 +79,11 @@ export function inkDoc(n: number) {
   return `k${n}`;
 }
 
+/** 원본 PDF 쪽 번호 → 한국어판 쪽 번호 (빌드업 쪽을 뺀 판이면 옮긴다) */
+export function inkPage(course: Course, file: string, page: number): number {
+  return course.notesPdfPages?.[file]?.[page - 1] ?? page;
+}
+
 /** 필기 화면 주소 */
 export function inkHref(n: number, page?: number) {
   return `/ink?d=${n}${page ? `&p=${page}` : ""}`;
