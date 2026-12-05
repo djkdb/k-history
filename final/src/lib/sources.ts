@@ -31,7 +31,22 @@ export function pdfConcepts(concepts: Concept[], file: string): { c: Concept; re
 }
 
 /** 한글 PDF 버튼에 쓸 문구 — 필기본인지, 한국어판 슬라이드인지에 따라 다르다 */
-export function notesPdfCopy(kind: "notes" | "korean" | undefined) {
+/** 앱 안 필기 화면(/ink)으로 여는 종류인가 */
+export function inkKind(kind: "notes" | "korean" | "slides" | undefined) {
+  return kind === "korean" || kind === "slides";
+}
+
+export function notesPdfCopy(kind: "notes" | "korean" | "slides" | undefined) {
+  if (kind === "slides")
+    return {
+      intro: " ✏️ 버튼은 강의 슬라이드 PDF예요 — 앱 안에서 보며 Apple Pencil로 필기할 수 있어요.",
+      open: "강의 PDF 보며 필기하기",
+      sub: "강의 슬라이드 그대로 · Apple Pencil로 바로 필기",
+      chip: "필기",
+      chipTitle: "강의 슬라이드를 이 쪽에서 열어 필기",
+      home: "강의 자료 PDF 필기",
+      homeSub: "강의 슬라이드 그대로 · Apple Pencil 필기",
+    };
   return kind === "korean"
     ? {
         intro: " ✏️ 버튼은 강의 슬라이드를 한국어로 옮긴 한국어판 PDF예요 — 앱 안에서 보며 Apple Pencil로 필기할 수 있어요.",

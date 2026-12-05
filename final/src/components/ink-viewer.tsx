@@ -208,6 +208,14 @@ export function InkViewer({
      화면이 커지거나 작아지지 않게 (iPad Safari 의 gesture 이벤트, 두 손가락 touchmove, Ctrl+휠).
      확대가 필요하면 도구 막대의 −/+ 를 쓴다. */
   useEffect(() => {
+    // 예전에 핀치로 확대된 채 남아 있으면 원래 배율로 되돌린다 (뷰포트 메타를 다시 써 주면 iOS 가 1배로 돌아간다)
+    const vv = window.visualViewport;
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+    if (vv && meta && Math.abs(vv.scale - 1) > 0.01) {
+      const orig = meta.content;
+      meta.content = "width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover";
+      requestAnimationFrame(() => (meta.content = orig));
+    }
     const stopGesture = (e: Event) => e.preventDefault();
     const stopMulti = (e: TouchEvent) => {
       if (e.touches.length > 1) e.preventDefault();
@@ -658,10 +666,39 @@ function InkPage({
 
   const canWrite = (e: React.PointerEvent) => e.pointerType === "pen" || e.pointerType === "mouse" || finger;
 
-  const point = (e: { clientX: number; clientY: number; pressure: number; pointerType: string }): [number, number, number] => {
-    const r = liveCanvas.current!.getBoundingClientRect();
-    const pr = e.pointerType === "pen" ? (e.pressure > 0 ? e.pressure : 0.5) : 0.5;
-    return [round4((e.clientX - r.left) / r.width), round4((e.clientY - r.top) / r.height), round2(pr)];
+  /**
+   * 화면 좌표 → 쪽 안의 0~1 좌표.
+   * 기준점은 브라우저가 직접 잰 offsetX/offsetY 로 정한다 — iPad 에서 화면이 조금 확대돼 있거나
+   * 홈 화면 앱(상태 막대 겹침)일 때 getBoundingClientRect 와 clientX 가 서로 다른 기준을 써서
+   * 잉크가 펜촉보다 오른쪽 아래에 찍히던 문제를 막는다.
+   */
+  const origin = (e: PointerEvent): [number, number] => {
+    const el = liveCanvas.current!;
+    if (e.target === el && Number.isFinite(e.offsetX) && Number.isFinite(e.offsetY)) return [e.clientX - e.offsetX, e.clientY - e.offsetY];
+    const r = el.getBoundingClientRect();
+    return [r.left, r.top];
+  };
+  const toPoint = (ev: { clientX: number; clientY: number; pressure: number; pointerType: string }, o: [number, number]): [number, number, number] => {
+    const el = liveCanvas.current!;
+    const w = el.clientWidth || width;
+    const h = el.clientHeight || height;
+    const pr = ev.pointerType === "pen" ? (ev.pressure > 0 ? ev.pressure : 0.5) : 0.5;
+    return [round4((ev.clientX - o[0]) / w), round4((ev.clientY - o[1]) / h), round2(pr)];
+  };
+  const point = (e: React.PointerEvent | PointerEvent) => {
+    const ne = "nativeEvent" in e ? e.nativeEvent : e;
+    return toPoint(ne, origin(ne));
+  };
+  /** 한 번의 move 에 몰려 온 점들 — 본 이벤트와 기준이 어긋나 보이면 버리고 본 이벤트만 쓴다 */
+  const movePoints = (ne: PointerEvent) => {
+    const o = origin(ne);
+    const main = toPoint(ne, o);
+    const evs = typeof ne.getCoalescedEvents === "function" ? ne.getCoalescedEvents() : [];
+    if (!evs.length) return [main];
+    const pts = evs.map((ev) => toPoint(ev, o));
+    const last = pts[pts.length - 1];
+    if (Math.abs(last[0] - main[0]) > 0.01 || Math.abs(last[1] - main[1]) > 0.01) return [main];
+    return pts;
   };
 
   const eraseAt = async (pt: [number, number, number]) => {
@@ -702,14 +739,12 @@ function InkPage({
     const d = drawing.current;
     if (!d || d.id !== e.pointerId) return;
     e.preventDefault();
-    const evs = typeof e.nativeEvent.getCoalescedEvents === "function" ? e.nativeEvent.getCoalescedEvents() : [];
-    const list = evs.length ? evs : [e.nativeEvent];
+    const list = movePoints(e.nativeEvent);
     if (!d.stroke) {
-      for (const ev of list) void eraseAt(point(ev));
+      for (const pt of list) void eraseAt(pt);
       return;
     }
-    for (const ev of list) {
-      const pt = point(ev);
+    for (const pt of list) {
       const last = d.stroke.p[d.stroke.p.length - 1];
       if (Math.abs(pt[0] - last[0]) + Math.abs(pt[1] - last[1]) < 0.0008) continue;
       d.stroke.p.push(pt);

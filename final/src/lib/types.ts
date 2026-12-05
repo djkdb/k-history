@@ -280,8 +280,8 @@ export interface Course {
   skipListen?: string[];
   /** PDF 이름 → 한글 번역·필기를 덧붙인 PDF (과목 폴더 assets/<과목>/ 에 둔 파일 이름) */
   notesPdf?: Record<string, string>;
-  /** notesPdf 의 종류 — "notes": 원본 + 번역 + 필기 (기본), "korean": 슬라이드를 통째로 한국어로 옮긴 판 */
-  notesPdfKind?: "notes" | "korean";
+  /** notesPdf 의 종류 — "notes": 원본 + 번역 + 필기 (기본), "korean": 슬라이드를 통째로 한국어로 옮긴 판 (앱 안 필기), "slides": 원본 슬라이드 그대로 (이미 한국어 — 앱 안 필기) */
+  notesPdfKind?: "notes" | "korean" | "slides";
   /**
    * 한국어판에서 겹치는 애니메이션(빌드업) 쪽을 뺐을 때 — PDF 이름 → [원래 쪽 i(0부터) → 한국어판 쪽 번호].
    * 개념 카드의 쪽 번호(원본 기준)를 한국어판 쪽으로 옮길 때 쓴다. 없으면 쪽 번호가 같다.

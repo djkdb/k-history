@@ -34,6 +34,21 @@ const course: Course = {
   chapters: CHAPTERS,
   concepts: withSources([...CONCEPTS_1, ...CONCEPTS_2, ...CONCEPTS_3, ...CONCEPTS_4, ...CONCEPTS_5], SOURCES),
   pdfs: PDFS,
+  // 강의 슬라이드가 이미 한국어라 원본 그대로 앱 안에서 필기한다 (애니메이션 겹침 쪽 없음)
+  notesPdf: {
+    "CS 04-4. 프로세스 간 자원경쟁과 동기화": "cs-1.pdf",
+    "CS 05-1. 네트워크 기초와 통신 원리": "cs-2.pdf",
+    "CS 05-2. 인터넷": "cs-3.pdf",
+    "CS 05-3. WWW": "cs-4.pdf",
+    "CS 05-4. 인터넷 프로토콜": "cs-5.pdf",
+    "CS 06-1. 기본 자료구조와 저장 방식": "cs-6.pdf",
+    "CS 06-2. 자료구조의 설계와 추상화": "cs-7.pdf",
+    "CS 07. 알고리즘": "cs-8.pdf",
+    "CS 08. 프로그래밍언어": "cs-9.pdf",
+    "CS 09. 소프트웨어공학": "cs-10.pdf",
+    "CS10. 데이터베이스": "cs-11.pdf",
+  },
+  notesPdfKind: "slides",
   questions: balanceMc([...QUESTIONS_1, ...QUESTIONS_2, ...QUESTIONS_3, ...QUESTIONS_4, ...QUESTIONS_5]),
 };
 

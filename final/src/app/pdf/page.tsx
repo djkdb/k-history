@@ -5,7 +5,7 @@ import { ChevronRight, FileText } from "lucide-react";
 import { Gate } from "@/components/gate";
 import { Card, ProgressBar } from "@/components/ui";
 import { COURSE } from "@/lib/course";
-import { notesPdfCopy, notesPdfUrl, pdfConcepts } from "@/lib/sources";
+import { inkKind, notesPdfCopy, notesPdfUrl, pdfConcepts } from "@/lib/sources";
 import { inkHref } from "@/lib/ink";
 import { BASE, withBase } from "@/lib/base";
 import { useApp } from "@/lib/store";
@@ -56,8 +56,8 @@ function Inner() {
             </Link>
             {notesPdfUrl(COURSE.notesPdf, f, BASE) && (
               <a
-                href={COURSE.notesPdfKind === "korean" ? withBase(inkHref(i + 1)) : notesPdfUrl(COURSE.notesPdf, f, BASE)!}
-                target={COURSE.notesPdfKind === "korean" ? undefined : "_blank"}
+                href={inkKind(COURSE.notesPdfKind) ? withBase(inkHref(i + 1)) : notesPdfUrl(COURSE.notesPdf, f, BASE)!}
+                target={inkKind(COURSE.notesPdfKind) ? undefined : "_blank"}
                 rel="noopener"
                 className="flex items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-500/[0.08] px-3.5 py-2.5 text-[13px] font-semibold text-amber-100"
               >

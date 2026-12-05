@@ -14,7 +14,7 @@ import { COURSE, CHAPTER_MAP } from "@/lib/course";
 import { usePrintLight } from "@/lib/print";
 import { BASE, withBase } from "@/lib/base";
 import { inkHref } from "@/lib/ink";
-import { notesPdfCopy, notesPdfUrl, pageLabel, pagesOf, pdfConcepts } from "@/lib/sources";
+import { inkKind, notesPdfCopy, notesPdfUrl, pageLabel, pagesOf, pdfConcepts } from "@/lib/sources";
 import { useApp } from "@/lib/store";
 import type { Concept, PdfRef } from "@/lib/types";
 
@@ -49,8 +49,8 @@ function Inner({ n }: { n: number }) {
       <h1 className="mt-1 text-[23px] font-bold leading-tight tracking-tight lg:text-[26px]">{file}</h1>
       {notesPdfUrl(COURSE.notesPdf, file, BASE) && (
         <a
-          href={COURSE.notesPdfKind === "korean" ? withBase(inkHref(n)) : notesPdfUrl(COURSE.notesPdf, file, BASE)!}
-          target={COURSE.notesPdfKind === "korean" ? undefined : "_blank"}
+          href={inkKind(COURSE.notesPdfKind) ? withBase(inkHref(n)) : notesPdfUrl(COURSE.notesPdf, file, BASE)!}
+          target={inkKind(COURSE.notesPdfKind) ? undefined : "_blank"}
           rel="noopener"
           className="no-print mt-3 flex items-center gap-3 rounded-2xl border border-amber-400/30 bg-amber-500/[0.08] px-4 py-3 lg:max-w-xl"
         >
