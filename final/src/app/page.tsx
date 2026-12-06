@@ -43,7 +43,7 @@ function HomeView() {
   const sureWrong = useApp((s) => s.sureWrong);
   const syncCode = useSync((s) => s.code);
   const lucky = useApp((s) => s.lucky).filter((id) => Q_MAP[id]);
-  const nNotes = Object.keys(COURSE.notesPdf ?? {}).length;
+  const nNotes = Object.keys(COURSE.notesPdf ?? {}).filter((f) => !COURSE.hiddenPdfs?.includes(f)).length;
   const nSure = Object.keys(sureWrong).filter((id) => Q_MAP[id]).length;
 
   const exam = settings?.examDate ?? COURSE.examDate ?? null;

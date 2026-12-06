@@ -30,12 +30,23 @@ export function pdfConcepts(concepts: Concept[], file: string): { c: Concept; re
   return out.sort((a, b) => a.ref.from - b.ref.from || a.ref.to - b.ref.to);
 }
 
-/** 한글 PDF 버튼에 쓸 문구 — 필기본인지, 한국어판 슬라이드인지에 따라 다르다 */
+/** 시험 범위에서 빠져 감춘 PDF 가 아닌가 (Course.hiddenPdfs) */
+export function shownPdf(file: string, hidden?: string[]) {
+  return !hidden?.includes(file);
+}
+
+/** i(0부터)에서 d(+1/-1) 방향으로 감추지 않은 다음 PDF 의 번호 — 없으면 -1 */
+export function stepPdf(pdfs: string[], hidden: string[] | undefined, i: number, d: number) {
+  for (let j = i + d; j >= 0 && j < pdfs.length; j += d) if (shownPdf(pdfs[j], hidden)) return j;
+  return -1;
+}
+
 /** 앱 안 필기 화면(/ink)으로 여는 종류인가 */
 export function inkKind(kind: "notes" | "korean" | "slides" | undefined) {
   return kind === "korean" || kind === "slides";
 }
 
+/** 한글 PDF 버튼에 쓸 문구 — 필기본인지, 한국어판 슬라이드인지에 따라 다르다 */
 export function notesPdfCopy(kind: "notes" | "korean" | "slides" | undefined) {
   if (kind === "slides")
     return {

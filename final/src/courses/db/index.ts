@@ -22,6 +22,14 @@ import { QUESTIONS_3 } from "./questions-3";
  * 강의 PDF(7~11강)는 슬라이드 글을 그 자리에서 한국어로 옮긴 판(ko-*.pdf)을 싣고 /ink 에서 필기한다.
  * 기말 날짜는 자료에 없어 비워 둔다 (지어내지 않는다).
  */
+/**
+ * 교수님이 기말은 이론 위주로 나온다고 하셔서 실습 내용(MySQL 실습·SQL 기초·DDL/DML)은 뺀다.
+ * PDF 는 pdfs 에서 지우면 필기 문서 열쇠(k<n>)가 밀리므로 hiddenPdfs 로 감추기만 한다.
+ */
+const DROP_CHAPTERS = new Set(["lab", "ddl"]);
+const CONCEPTS = withSources(withEasy([...CONCEPTS_1, ...CONCEPTS_2, ...CONCEPTS_3], EASY), SOURCES).filter((c) => !DROP_CHAPTERS.has(c.chapter));
+const KEEP = new Set(CONCEPTS.map((c) => c.id));
+
 const course: Course = {
   id: "db",
   name: "데이터베이스시스템",
@@ -32,9 +40,10 @@ const course: Course = {
   englishExam: true,
   color: "#0ea5e9",
   symbol: "🗄️",
-  chapters: CHAPTERS,
-  concepts: withSources(withEasy([...CONCEPTS_1, ...CONCEPTS_2, ...CONCEPTS_3], EASY), SOURCES),
+  chapters: CHAPTERS.filter((c) => !DROP_CHAPTERS.has(c.id)),
+  concepts: CONCEPTS,
   pdfs: PDFS,
+  hiddenPdfs: ["Practice. Ubuntu on VirtualBox → MySQL", "Ch03. SQL 기초 ① (12주차 실습)", "Lab #5·#6. DDL과 DML (14주차 실습)"],
   notesPdf: {
     "Lecture 7. Functional Dependencies and Normalization": "ko-7.pdf",
     "Lecture 8. Disk Storage and File Structure": "ko-8.pdf",
@@ -45,7 +54,7 @@ const course: Course = {
     "Lab #5·#6. DDL과 DML (14주차 실습)": "lab-14.pdf",
   },
   notesPdfKind: "korean",
-  questions: balanceMc([...QUESTIONS_1, ...QUESTIONS_2, ...QUESTIONS_3]),
+  questions: balanceMc([...QUESTIONS_1, ...QUESTIONS_2, ...QUESTIONS_3].filter((q) => KEEP.has(q.concept))),
 };
 
 export default course;

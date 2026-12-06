@@ -53,7 +53,7 @@ function LearnView() {
           <FileText size={18} className="shrink-0 text-sky-300" />
           <span className="min-w-0 flex-1">
             <span className="block text-[14px] font-bold text-sky-100">PDF별 요약본</span>
-            <span className="block text-[12px] text-zinc-400">강의 PDF {COURSE.pdfs.length}개를 슬라이드 순서대로 · 쪽 번호 · 쉬운 설명</span>
+            <span className="block text-[12px] text-zinc-400">강의 PDF {COURSE.pdfs.filter((f) => !COURSE.hiddenPdfs?.includes(f)).length}개를 슬라이드 순서대로 · 쪽 번호 · 쉬운 설명</span>
           </span>
           <ChevronRight size={16} className="shrink-0 text-zinc-500" />
         </Link>

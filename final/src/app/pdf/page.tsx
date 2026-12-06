@@ -5,7 +5,7 @@ import { ChevronRight, FileText } from "lucide-react";
 import { Gate } from "@/components/gate";
 import { Card, ProgressBar } from "@/components/ui";
 import { COURSE } from "@/lib/course";
-import { inkKind, notesPdfCopy, notesPdfUrl, pdfConcepts } from "@/lib/sources";
+import { inkKind, notesPdfCopy, shownPdf, notesPdfUrl, pdfConcepts } from "@/lib/sources";
 import { inkHref } from "@/lib/ink";
 import { BASE, withBase } from "@/lib/base";
 import { useApp } from "@/lib/store";
@@ -31,6 +31,7 @@ function Inner() {
       </p>
       <div className="mt-4 flex flex-col gap-2">
         {pdfs.map((f, i) => {
+          if (!shownPdf(f, COURSE.hiddenPdfs)) return null;
           const cs = pdfConcepts(COURSE.concepts, f);
           const done = cs.filter(({ c }) => studied[c.id]).length;
           const from = Math.min(...cs.map((x) => x.ref.from));

@@ -12,7 +12,7 @@ import { COURSE, termLabel } from "@/lib/course";
 import { KEY } from "@/lib/course-id";
 import { usePrintLight } from "@/lib/print";
 import { useApp } from "@/lib/store";
-import { pageLabel, pdfConcepts } from "@/lib/sources";
+import { pageLabel, pdfConcepts, shownPdf, stepPdf } from "@/lib/sources";
 import type { Concept, PdfRef } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -62,7 +62,7 @@ function Inner() {
     if (old.length) importMemo(old);
     try {
       const v = Number(localStorage.getItem(PDF_KEY));
-      if (v >= 0 && v < pdfs.length) setN(v);
+      if (v >= 0 && v < pdfs.length && shownPdf(pdfs[v], COURSE.hiddenPdfs)) setN(v);
     } catch {
       /* 처음 PDF 로 */
     }
@@ -93,7 +93,7 @@ function Inner() {
 
       {/* PDF 고르기 */}
       <div className="no-print -mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 md:mx-0 md:flex-wrap md:px-0">
-        {pdfs.map((f, i) => (
+        {pdfs.map((f, i) => !shownPdf(f, COURSE.hiddenPdfs) ? null : (
           <button
             key={f}
             type="button"
@@ -149,13 +149,13 @@ function Inner() {
         <p className="py-10 text-center text-[13px] text-zinc-400">{filter === "left" ? "이 PDF는 다 외웠어요 🎉" : "보일 개념이 없어요."}</p>
       )}
 
-      {n < pdfs.length - 1 && (
+      {stepPdf(pdfs, COURSE.hiddenPdfs, n, 1) >= 0 && (
         <button
           type="button"
-          onClick={() => pick(n + 1)}
+          onClick={() => pick(stepPdf(pdfs, COURSE.hiddenPdfs, n, 1))}
           className="no-print mt-6 w-full rounded-2xl border border-white/10 p-3 text-[13px] font-semibold text-zinc-300 hover:bg-white/5"
         >
-          다음 PDF: {pdfs[n + 1]} →
+          다음 PDF: {pdfs[stepPdf(pdfs, COURSE.hiddenPdfs, n, 1)]} →
         </button>
       )}
     </main>

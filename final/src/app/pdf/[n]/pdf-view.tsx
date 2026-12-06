@@ -14,7 +14,7 @@ import { COURSE, CHAPTER_MAP } from "@/lib/course";
 import { usePrintLight } from "@/lib/print";
 import { BASE, withBase } from "@/lib/base";
 import { inkHref } from "@/lib/ink";
-import { inkKind, notesPdfCopy, notesPdfUrl, pageLabel, pagesOf, pdfConcepts } from "@/lib/sources";
+import { inkKind, notesPdfCopy, notesPdfUrl, shownPdf, stepPdf, pageLabel, pagesOf, pdfConcepts } from "@/lib/sources";
 import { useApp } from "@/lib/store";
 import type { Concept, PdfRef } from "@/lib/types";
 
@@ -34,6 +34,10 @@ export function PdfView({ n }: { n: number }) {
 function Inner({ n }: { n: number }) {
   const pdfs = COURSE.pdfs ?? [];
   const file = pdfs[n - 1];
+  // 시험 범위에서 빠져 감춘 PDF 는 건너뛴다
+  const shown = pdfs.filter((f) => shownPdf(f, COURSE.hiddenPdfs));
+  const prev = stepPdf(pdfs, COURSE.hiddenPdfs, n - 1, -1);
+  const next = stepPdf(pdfs, COURSE.hiddenPdfs, n - 1, 1);
   const cloze = useCloze();
   usePrintLight();
   if (!file) return <p className="py-10 text-center text-zinc-400">없는 PDF입니다.</p>;
@@ -45,7 +49,7 @@ function Inner({ n }: { n: number }) {
       <Link href="/pdf" className="no-print inline-flex items-center gap-1 text-[13px] font-semibold text-zinc-400">
         <ArrowLeft size={15} /> PDF별 요약
       </Link>
-      <p className="mt-3 text-[12px] font-bold text-sky-300">📄 PDF {n} / {pdfs.length}</p>
+      <p className="mt-3 text-[12px] font-bold text-sky-300">📄 PDF {shown.indexOf(file) + 1 || n} / {shown.length}</p>
       <h1 className="mt-1 text-[23px] font-bold leading-tight tracking-tight lg:text-[26px]">{file}</h1>
       {notesPdfUrl(COURSE.notesPdf, file, BASE) && (
         <a
@@ -111,19 +115,19 @@ function Inner({ n }: { n: number }) {
       </ClozeCtx.Provider>
 
       <div className="no-print mt-10 grid grid-cols-2 gap-2">
-        {n > 1 ? (
-          <Link href={`/pdf/${n - 1}`} className="flex items-center gap-1 rounded-2xl border border-white/10 p-3 text-[12.5px] text-zinc-300">
-            <ChevronLeft size={16} className="shrink-0" /> <span className="min-w-0 truncate">{pdfs[n - 2]}</span>
+        {prev >= 0 ? (
+          <Link href={`/pdf/${prev + 1}`} className="flex items-center gap-1 rounded-2xl border border-white/10 p-3 text-[12.5px] text-zinc-300">
+            <ChevronLeft size={16} className="shrink-0" /> <span className="min-w-0 truncate">{pdfs[prev]}</span>
           </Link>
         ) : (
           <span />
         )}
-        {n < pdfs.length && (
+        {next >= 0 && (
           <Link
-            href={`/pdf/${n + 1}`}
+            href={`/pdf/${next + 1}`}
             className="flex items-center justify-end gap-1 rounded-2xl border border-white/10 p-3 text-right text-[12.5px] text-zinc-300"
           >
-            <span className="min-w-0 truncate">{pdfs[n]}</span> <ChevronRight size={16} className="shrink-0" />
+            <span className="min-w-0 truncate">{pdfs[next]}</span> <ChevronRight size={16} className="shrink-0" />
           </Link>
         )}
       </div>
