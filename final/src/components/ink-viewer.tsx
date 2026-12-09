@@ -81,6 +81,7 @@ export function InkViewer({
   title,
   backHref,
   startPage,
+  skip,
 }: {
   /** 저장 열쇠 (lib/ink 의 inkDoc) */
   doc: string;
@@ -88,6 +89,8 @@ export function InkViewer({
   title: string;
   backHref: string;
   startPage?: number;
+  /** 시험 범위에서 빠져 감출 쪽 (원래 쪽 번호, 1부터) — 쪽 번호와 필기 열쇠는 그대로 둔다 */
+  skip?: number[];
 }) {
   const [pdf, setPdf] = useState<PdfDoc | null>(null);
   const [aspect, setAspect] = useState<number[]>([]);
@@ -172,11 +175,10 @@ export function InkViewer({
   useEffect(() => {
     if (!pdf || !width || jumped.current) return;
     jumped.current = true;
-    if (startPage) setCur(Math.min(Math.max(1, startPage), pdf.numPages));
-    if (pref.mode === "scroll" && startPage && startPage > 1) {
-      requestAnimationFrame(() =>
-        document.getElementById(`ink-p${Math.min(startPage, pdf.numPages)}`)?.scrollIntoView({ block: "start" }),
-      );
+    const sp = nearest(Math.min(Math.max(1, startPage ?? 1), pdf.numPages));
+    setCur(sp);
+    if (pref.mode === "scroll" && sp > 1) {
+      requestAnimationFrame(() => document.getElementById(`ink-p${sp}`)?.scrollIntoView({ block: "start" }));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pdf, width, startPage]);
@@ -191,7 +193,24 @@ export function InkViewer({
   }, [pref.mode]);
 
   const total = pdf?.numPages ?? 0;
-  const go = useCallback((d: number) => setCur((c) => Math.min(Math.max(1, c + d), total || 1)), [total]);
+  /** 보여 줄 쪽 — 감춘 쪽을 뺀 원래 쪽 번호들 */
+  const shown = useMemo(() => {
+    const hide = new Set(skip ?? []);
+    const all = Array.from({ length: total }, (_, i) => i + 1);
+    const s = all.filter((p) => !hide.has(p));
+    return s.length ? s : all;
+  }, [total, skip]);
+  /** p 가 감춘 쪽이면 그다음(없으면 앞) 보이는 쪽으로 */
+  const nearest = useCallback((p: number) => shown.find((x) => x >= p) ?? shown[shown.length - 1] ?? 1, [shown]);
+  const go = useCallback(
+    (d: number) =>
+      setCur((c) => {
+        const i = shown.indexOf(c);
+        if (i < 0) return nearest(c);
+        return shown[Math.min(Math.max(0, i + d), shown.length - 1)] ?? c;
+      }),
+    [shown, nearest],
+  );
 
   /* 키보드 ←→ (한 쪽씩) */
   useEffect(() => {
@@ -317,8 +336,8 @@ export function InkViewer({
   const tool = pref.tool;
   const color = tool === "hl" ? pref.hlColor : pref.penColor;
   const size = tool === "eraser" ? 0 : SIZES[tool][pref.size] ?? SIZES[tool][1];
-  const pages = useMemo(() => Array.from({ length: pdf?.numPages ?? 0 }, (_, i) => i + 1), [pdf]);
-  const inkedList = useMemo(() => [...inked].sort((a, b) => a - b), [inked]);
+  const pages = shown;
+  const inkedList = useMemo(() => [...inked].filter((p) => shown.includes(p)).sort((a, b) => a - b), [inked, shown]);
 
   return (
     <div
@@ -336,7 +355,7 @@ export function InkViewer({
               <button
                 type="button"
                 onClick={() => go(-1)}
-                disabled={cur <= 1}
+                disabled={cur <= shown[0]}
                 className="grid h-8 w-9 shrink-0 place-items-center rounded-lg bg-white/[0.07] text-zinc-100 active:bg-white/15 disabled:opacity-30"
                 aria-label="이전 쪽"
               >
@@ -348,7 +367,7 @@ export function InkViewer({
               <button
                 type="button"
                 onClick={() => go(1)}
-                disabled={cur >= total}
+                disabled={cur >= shown[shown.length - 1]}
                 className="grid h-8 w-9 shrink-0 place-items-center rounded-lg bg-sky-500/25 text-sky-50 active:bg-sky-500/35 disabled:opacity-30"
                 aria-label="다음 쪽"
               >

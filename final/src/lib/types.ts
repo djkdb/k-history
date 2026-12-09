@@ -289,6 +289,8 @@ export interface Course {
    * 개념 카드의 쪽 번호(원본 기준)를 한국어판 쪽으로 옮길 때 쓴다. 없으면 쪽 번호가 같다.
    */
   notesPdfPages?: Record<string, number[]>;
+  /** PDF 이름 → 필기 화면에서 감출 쪽 (필기 PDF 의 쪽 번호, 1부터). 시험 범위에서 빠진 쪽 — 파일을 자르지 않아 필기 열쇠가 밀리지 않는다 */
+  notesPdfSkip?: Record<string, number[]>;
 }
 
 /* ── 기록 ─────────────────────────────────────────────── */

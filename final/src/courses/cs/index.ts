@@ -61,6 +61,11 @@ const course: Course = {
     "CS10. 데이터베이스": "cs-11.pdf",
   },
   notesPdfKind: "slides",
+  // 필기 화면에서 시험 범위 밖 쪽을 감춘다 (원래 쪽 번호 그대로 — 파트 표지·정리 쪽은 둔다)
+  notesPdfSkip: {
+    "CS 06-1. 기본 자료구조와 저장 방식": [5, 6, 7, 8, 9, 10, 11, 12], // 배열 · 구조체 · 포인터 · 리스트
+    "CS 07. 알고리즘": [12, 13, 14, 15, 16, 17, 27, 28, 29, 35], // 반복 구조 · 순차 검색 · 팩토리얼 · 재귀로 표현한 이진 검색
+  },
   questions: balanceMc([...QUESTIONS_1, ...QUESTIONS_2, ...QUESTIONS_3, ...QUESTIONS_4, ...QUESTIONS_5].filter((q) => !OUT.has(q.concept) && !OUT_Q.has(q.id))),
   skipListen: ["배열과 연결 리스트", "배열과 주소 계산", "2차원 배열과 행 우선", "구조체, 패딩, 포인터, 노드", "연속형 리스트와 연결 리스트", "순차 검색"],
 };

@@ -30,5 +30,5 @@ function Inner() {
   if (!file || !url) {
     return <p className="py-16 text-center text-[14px] text-zinc-400">필기할 수 있는 PDF가 아니에요.</p>;
   }
-  return <InkViewer key={n} doc={inkDoc(n)} url={url} title={COURSE.notesPdfKind === "korean" ? `${file} · 한국어판` : file} backHref={`/pdf/${n}`} startPage={p} />;
+  return <InkViewer key={n} doc={inkDoc(n)} url={url} title={COURSE.notesPdfKind === "korean" ? `${file} · 한국어판` : file} backHref={`/pdf/${n}`} startPage={p} skip={COURSE.notesPdfSkip?.[file]} />;
 }
