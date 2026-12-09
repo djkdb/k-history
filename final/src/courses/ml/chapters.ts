@@ -8,4 +8,5 @@ export const CHAPTERS: Chapter[] = [
   { id: "cv4", title: "컴퓨터 비전 IV — YOLO", en: "Computer Vision IV", source: "ML-10 컴퓨터비전-4", blurb: "백본·넥·헤드, CSPNet·ELAN·GELAN·SPPF·C2PSA, FPN·PAN, 앵커 기반/프리, NMS 프리, YOLO 버전별 특징, YOLOv1 출력 7×7×30, IoU·확신도·AP" },
   { id: "tf", title: "트랜스포머", en: "Transformer", source: "ML-11 Transformer", blurb: "시퀀스 변환과 RNN·Seq2Seq의 한계, 어텐션(Q·K·V), 스케일드 내적 어텐션, 멀티헤드·셀프·교차 어텐션, FFN·잔차·정규화, 위치 인코딩·RoPE, 인코더형·디코더형·인코더-디코더형, ViT, 토큰화·디코딩" },
   { id: "llm", title: "거대 언어 모델", en: "Large Language Models", source: "ML-12 Large Language Model", blurb: "언어 모델과 창발적 능력, 사전학습·정렬, n-그램→신경망→트랜스포머, 자기회귀 분해, BPE·WordPiece·SentencePiece, 소프트맥스·교차 엔트로피·퍼플렉시티, 강화학습·MDP, SFT·보상 모델·RLHF·DPO, PEFT·LoRA, 디코딩(온도·top-k·top-p)" },
+  { id: "mmdm", title: "멀티모달 모델과 확산 모델", en: "Multimodal Models & Diffusion Models", source: "ML-12 Multimodal Model과 Diffusion Model", blurb: "멀티모달 LLM(인코더·커넥터·생성기), CLIP과 대조 학습, Next-GPT(projection·특정 토큰), 확산 모델, 전방향 확산·역방향 잡음제거, DDPM(잡음 추정)" },
 ];

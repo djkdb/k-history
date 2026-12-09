@@ -9,6 +9,7 @@ const F = [
   "ML-10 컴퓨터비전-4",
   "ML-11 Transformer",
   "ML-12 Large Language Model",
+  "ML-12 Multimodal Model과 Diffusion Model",
 ] as const;
 
 export const PDFS: string[] = [...F];
@@ -91,4 +92,11 @@ export const SOURCES: Record<string, PdfRef[]> = {
   "alignment-methods": [r(6, 38, 42)],
   "peft-lora": [r(6, 43, 47)],
   "llm-decoding": [r(6, 48, 50)],
+  // mmdm — ML-12 Multimodal Model과 Diffusion Model
+  "multimodal-llm": [r(7, 3)],
+  "clip": [r(7, 4, 5)],
+  "next-gpt": [r(7, 6, 7)],
+  "diffusion-model": [r(7, 8)],
+  "diffusion-process": [r(7, 9, 11)],
+  "ddpm": [r(7, 12)],
 };
