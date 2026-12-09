@@ -110,7 +110,7 @@ export const SOURCES: Record<string, PdfRef[]> = {
   "loop-structure": [r(7, 12)],
   "sequential-search": [r(7, 13, 17)],
   "insertion-sort": [r(7, 18, 22)],
-  "recursion": [r(7, 25, 31)],
+  "recursion": [r(7, 25, 26), r(7, 30, 31)], // 27~29쪽 팩토리얼은 시험 범위 밖
   "binary-search": [r(7, 32, 34), r(7, 36)], // 35쪽 재귀로 표현한 이진 검색은 시험 범위 밖
 
   // 08 pl
