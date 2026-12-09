@@ -23,9 +23,12 @@ import { QUESTIONS_5 } from "./questions-5";
  */
 /**
  * 시험에 안 나온다고 하신 부분 — 06-1 배열 · 구조체와 포인터 · 리스트,
- * 07 Part 2 반복 구조 · 순차 검색 · 정렬된 데이터에서의 순차 검색. 개념·문제·듣기에서 뺀다.
+ * 07 Part 2 반복 구조 · 순차 검색 · 정렬된 데이터에서의 순차 검색, 07 Part 3 재귀로 표현한 이진 검색(35쪽).
+ * 개념·문제·듣기에서 뺀다.
  */
 const OUT = new Set(["array", "struct-pointer", "list", "loop-structure", "sequential-search"]);
+/** 남은 개념 안에서 빠진 부분만 묻는 문제 — 재귀로 표현한 이진 검색 */
+const OUT_Q = new Set(["cs-q-bs-6"]);
 const CONCEPTS = withSources([...CONCEPTS_1, ...CONCEPTS_2, ...CONCEPTS_3, ...CONCEPTS_4, ...CONCEPTS_5], SOURCES).filter((c) => !OUT.has(c.id));
 
 const course: Course = {
@@ -34,7 +37,7 @@ const course: Course = {
   short: "컴시개",
   code: "5118003-02",
   professor: "최경주 교수님",
-  examNote: "기말고사 날짜는 받은 자료에 없어요 — 설정에서 직접 정할 수 있어요. 범위: 04-4 동기화 · 05 네트워크·인터넷·WWW·TCP/IP · 06 자료구조 · 07 알고리즘 · 08 프로그래밍 언어 · 09 소프트웨어공학 · 10 데이터베이스. (안 나오는 부분: 06-1 배열·구조체와 포인터·리스트, 07 반복 구조·순차 검색)",
+  examNote: "기말고사 날짜는 받은 자료에 없어요 — 설정에서 직접 정할 수 있어요. 범위: 04-4 동기화 · 05 네트워크·인터넷·WWW·TCP/IP · 06 자료구조 · 07 알고리즘 · 08 프로그래밍 언어 · 09 소프트웨어공학 · 10 데이터베이스. (안 나오는 부분: 06-1 배열·구조체와 포인터·리스트, 07 반복 구조·순차 검색·재귀로 표현한 이진 검색)",
   englishExam: false,
   color: "#f59e0b",
   symbol: "🖥️",
@@ -56,7 +59,7 @@ const course: Course = {
     "CS10. 데이터베이스": "cs-11.pdf",
   },
   notesPdfKind: "slides",
-  questions: balanceMc([...QUESTIONS_1, ...QUESTIONS_2, ...QUESTIONS_3, ...QUESTIONS_4, ...QUESTIONS_5].filter((q) => !OUT.has(q.concept))),
+  questions: balanceMc([...QUESTIONS_1, ...QUESTIONS_2, ...QUESTIONS_3, ...QUESTIONS_4, ...QUESTIONS_5].filter((q) => !OUT.has(q.concept) && !OUT_Q.has(q.id))),
   skipListen: ["배열과 연결 리스트", "배열과 주소 계산", "2차원 배열과 행 우선", "구조체, 패딩, 포인터, 노드", "연속형 리스트와 연결 리스트", "순차 검색"],
 };
 

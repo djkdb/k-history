@@ -384,13 +384,10 @@ export const CONCEPTS_3: Concept[] = [
       "low = 시작 인덱스, high = 끝 인덱스(양끝 포함), **mid = ⌊(low + high) / 2⌋**",
       "중앙 원소는 비교가 끝났으므로 다음 구간에서 **제외** (high ← mid − 1 또는 low ← mid + 1)",
       "구간이 비면(**low > high**) −1 반환 — 원소 하나가 남았다고 바로 실패가 아니라, 그것도 비교한 뒤 구간이 비면 실패",
-      "재귀 표현: 종료 조건(low > high → −1 / L[mid] = x → mid), 재귀 단계(BinarySearch(L, low, mid − 1, x) 또는 (L, mid + 1, high, x)), 최초 호출 low = 0, high = n − 1",
-      "반복문으로도 구현 가능",
       "같은 배열 [1, 3, 6, 8, 9]에서 x = 8: 순차 검색 **4회**(1→3→6→8), 이진 검색 **2회**(6→8)",
     ],
     example:
       "L = [1, 3, 6, 8, 9], x = 2\n① 0~4, mid = 2 (6): 2 < 6 → high = 1\n② 0~1, mid = 0 (1): 2 > 1 → low = 1\n③ 1~1, mid = 1 (3): 2 < 3 → high = 0\n→ low = 1 > high = 0 → **−1**",
-    code: "BinarySearch(L, low, high, x):\n  if low > high:\n    return -1\n  mid ← ⌊(low + high) / 2⌋\n  if L[mid] = x:\n    return mid\n  if x < L[mid]:\n    return BinarySearch(L, low, mid - 1, x)\n  else:\n    return BinarySearch(L, mid + 1, high, x)",
     easy: "업다운 게임 — '50보다 커? 작아?'로 매번 절반씩 지워요. 단, 숫자가 순서대로 있어야(정렬) 통해요.",
     exam: "mid 계산과 구간 변화 추적, 비교 횟수, 정렬 전제.",
     trap: "정렬되지 않은 배열에는 이진 검색을 **쓸 수 없다**. 그리고 mid는 **내림**(⌊ ⌋).",

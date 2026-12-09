@@ -111,7 +111,7 @@ export const SOURCES: Record<string, PdfRef[]> = {
   "sequential-search": [r(7, 13, 17)],
   "insertion-sort": [r(7, 18, 22)],
   "recursion": [r(7, 25, 31)],
-  "binary-search": [r(7, 32, 36)],
+  "binary-search": [r(7, 32, 34), r(7, 36)], // 35쪽 재귀로 표현한 이진 검색은 시험 범위 밖
 
   // 08 pl
   "language-levels": [r(8, 4, 6)],
