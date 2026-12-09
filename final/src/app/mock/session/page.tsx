@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Check, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Clock, X } from "lucide-react";
 import { Gate } from "@/components/gate";
 import { QuestionCard } from "@/components/question-card";
 import { Explain, MathText } from "@/components/explain";
@@ -29,6 +29,9 @@ function SessionView() {
   const [run, setRun] = useState<MockRun | null>(null);
   const [at, setAt] = useState(0);
   const [result, setResult] = useState<{ correct: number; total: number; results: Record<string, boolean> } | null>(null);
+  /** 기말 형식: 제출 뒤 서술형을 스스로 채점하는 단계 (문항 id → 맞음/틀림) */
+  const [grading, setGrading] = useState<Record<string, boolean | undefined> | null>(null);
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
     const r = readMock();
@@ -37,15 +40,43 @@ function SessionView() {
   }, [router]);
 
   const qs = useMemo(() => (run ? run.qids.map((id) => Q_MAP[id]).filter(Boolean) : []), [run]);
+  const opens = useMemo(() => qs.filter((q) => q.kind === "open"), [qs]);
+
+  /* 제한 시간 — 1초마다 다시 그린다 */
+  const endsAt = run?.minutes ? run.startedAt + run.minutes * 60000 : null;
+  useEffect(() => {
+    if (!endsAt || result || grading) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [endsAt, result, grading]);
+  const left = endsAt ? Math.max(0, endsAt - now) : null;
+  const timeUp = left === 0;
+  useEffect(() => {
+    if (timeUp && run && !result && !grading) {
+      alert("시험 시간이 끝났어요. 답안을 제출합니다.");
+      submit();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [timeUp]);
 
   if (!run) return null;
 
+  /** 제출 — 서술형이 있으면 먼저 스스로 채점하게 한다 */
   const submit = () => {
+    if (opens.length && !grading) {
+      setGrading(Object.fromEntries(opens.map((q) => [q.id, undefined])));
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    finish(grading ?? {});
+  };
+
+  const finish = (self: Record<string, boolean | undefined>) => {
     const results: Record<string, boolean> = {};
     const said: Record<string, string> = {};
     for (const q of qs) {
-      results[q.id] = isCorrect(q, run.responses[q.id]);
-      if (!results[q.id]) said[q.id] = responseText(q, run.responses[q.id] ?? "");
+      results[q.id] = q.kind === "open" ? self[q.id] === true : isCorrect(q, run.responses[q.id]);
+      if (!results[q.id]) said[q.id] = q.kind === "open" ? String(run.responses[q.id] ?? "") || "안 적음" : responseText(q, run.responses[q.id] ?? "");
     }
     const correct = Object.values(results).filter(Boolean).length;
     recordMock({
@@ -57,9 +88,56 @@ function SessionView() {
       total: qs.length,
     }, said);
     clearMock();
+    setGrading(null);
     setResult({ correct, total: qs.length, results });
     window.scrollTo({ top: 0 });
   };
+
+  if (grading && !result) {
+    const done = opens.every((q) => grading[q.id] !== undefined);
+    return (
+      <main className="page-read py-6">
+        <h1 className="text-[22px] font-bold">서술형 스스로 채점</h1>
+        <p className="mt-1 text-[13px] leading-relaxed text-zinc-400">
+          객관식·단답식은 자동으로 채점했어요. 서술형 {opens.length}문제는 모범 답안의 채점 포인트와 내 답안을 비교해 맞음/틀림을 골라 주세요.
+        </p>
+        <div className="mt-4 flex flex-col gap-3">
+          {opens.map((q, i) => {
+            const mine = String(run.responses[q.id] ?? "").trim();
+            const g = grading[q.id];
+            return (
+              <Card key={q.id}>
+                <p className="text-[12px] font-semibold text-zinc-500">서술형 {i + 1}</p>
+                <p className="mt-1 whitespace-pre-line text-[14px] font-bold leading-relaxed">
+                  <RichText>{q.q}</RichText>
+                </p>
+                <p className="mt-3 text-[12px] font-bold text-indigo-200">내 답안</p>
+                <p className="mt-1 whitespace-pre-line rounded-xl bg-white/[0.04] px-3 py-2 text-[13.5px] leading-relaxed text-zinc-200">{mine || "안 적음"}</p>
+                {q.kind === "open" && (
+                  <>
+                    <p className="mt-3 text-[12px] font-bold text-sky-200">모범 답안</p>
+                    <p className="mt-1 whitespace-pre-line rounded-xl border border-sky-400/25 bg-sky-500/[0.06] px-3 py-2 text-[13.5px] leading-relaxed text-zinc-100">{q.answer}</p>
+                  </>
+                )}
+                <Explain text={q.explain} className="mt-2 text-[12.5px] leading-relaxed text-zinc-400" />
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <Button variant={g === false ? "danger" : "outline"} onClick={() => setGrading({ ...grading, [q.id]: false })}>
+                    <X size={16} /> 틀림
+                  </Button>
+                  <Button variant={g === true ? "primary" : "outline"} onClick={() => setGrading({ ...grading, [q.id]: true })}>
+                    <Check size={16} /> 맞음
+                  </Button>
+                </div>
+              </Card>
+            );
+          })}
+        </div>
+        <Button size="lg" className="mt-6 w-full" disabled={!done} onClick={() => finish(grading)}>
+          {done ? "채점 끝 — 결과 보기" : `${opens.filter((q) => grading[q.id] === undefined).length}문제 더 채점하세요`}
+        </Button>
+      </main>
+    );
+  }
 
   if (result) {
     const pct = Math.round((result.correct / Math.max(1, result.total)) * 100);
@@ -79,6 +157,31 @@ function SessionView() {
             {result.total}문제 중 {result.correct}개 · 틀린 것은 복습함에 넣었습니다
           </p>
         </Card>
+        {run.format === "final" && (
+          <>
+            <SectionTitle>문항 종류별</SectionTitle>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {([
+                ["객관식", (k: string) => k === "mc"],
+                ["모두 고르기", (k: string) => k === "multi"],
+                ["단답식", (k: string) => k === "short"],
+                ["서술형", (k: string) => k === "open"],
+              ] as const).map(([label, is]) => {
+                const mine = qs.filter((q) => is(q.kind));
+                if (!mine.length) return null;
+                const ok = mine.filter((q) => result.results[q.id]).length;
+                return (
+                  <div key={label} className="rounded-xl bg-white/[0.03] px-3 py-2.5 text-center">
+                    <p className="text-[12px] text-zinc-400">{label}</p>
+                    <p className={cn("text-[18px] font-black", ok / mine.length < 0.6 ? "text-rose-300" : "text-zinc-100")}>
+                      {ok}/{mine.length}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        )}
         <SectionTitle>장별</SectionTitle>
         <div className="flex flex-col gap-2">
           {byCh.map(({ ch, n, ok }) => (
@@ -104,6 +207,8 @@ function SessionView() {
                     ? "안 적음"
                     : q.kind === "mc"
                       ? q.options[r as number]
+                      : q.kind === "open"
+                        ? String(r)
                       : q.kind === "ox"
                         ? (r ? "O" : "X")
                         : responseText(q, r);
@@ -148,6 +253,17 @@ function SessionView() {
   return (
     <main className="page-read py-6">
       <div className="flex items-center gap-3">
+        {left !== null && (
+          <span
+            className={cn(
+              "flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-[13px] font-bold tabular-nums",
+              left < 5 * 60000 ? "bg-rose-500/15 text-rose-200" : "bg-white/5 text-zinc-300",
+            )}
+            aria-label="남은 시간"
+          >
+            <Clock size={13} /> {String(Math.floor(left / 60000)).padStart(2, "0")}:{String(Math.floor((left % 60000) / 1000)).padStart(2, "0")}
+          </span>
+        )}
         <ProgressBar value={answered} max={qs.length} className="flex-1" />
         <button
           type="button"

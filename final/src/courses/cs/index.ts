@@ -13,6 +13,7 @@ import { QUESTIONS_2 } from "./questions-2";
 import { QUESTIONS_3 } from "./questions-3";
 import { QUESTIONS_4 } from "./questions-4";
 import { QUESTIONS_5 } from "./questions-5";
+import { QUESTIONS_6 } from "./questions-6";
 
 /**
  * 컴퓨터시스템개론 (5118003-02) — 최경주 교수님 · 기말
@@ -39,6 +40,15 @@ const course: Course = {
   code: "5118003-02",
   professor: "최경주 교수님",
   examDate: "2026-12-10",
+  // 교수님 시험 형식 (체감): 약 50문제 — 객관식 60%(7지선다 '모두 고르시오' 포함) · 단답식 30% · 서술형 10%, 시험 시간 1시간
+  examFormat: {
+    mc: 24,
+    multi: 6,
+    short: 15,
+    open: 5,
+    minutes: 60,
+    note: "실제 시험처럼 50문제 — 객관식 60%(7지선다 '모두 고르시오' 포함) · 단답식 30% · 서술형 10%, 1시간(12/10 19:30~20:30과 같은 길이).",
+  },
   examNote: "교수님 공지(12/09): 12월 10일(목) 오후 7:30~8:30, 104호 — 7:20까지 입실. 휴대폰·스마트워치·이어폰은 전원을 끄고 가방은 교실 밖에, 버튼 없는 옷. 범위: 운영체제 Part4(04-4 동기화)부터 수업 시간에 배운 내용 — 05 네트워크·인터넷·WWW·TCP/IP · 06 자료구조 · 07 알고리즘 · 08 프로그래밍 언어 · 09 소프트웨어공학 · 10 데이터베이스. (제외: 06 배열·구조체와 포인터·리스트, 07 순차 검색·팩토리얼·반복 구조·재귀로 표현한 이진 검색)",
   englishExam: false,
   color: "#f59e0b",
@@ -66,7 +76,7 @@ const course: Course = {
     "CS 06-1. 기본 자료구조와 저장 방식": [5, 6, 7, 8, 9, 10, 11, 12], // 배열 · 구조체 · 포인터 · 리스트
     "CS 07. 알고리즘": [12, 13, 14, 15, 16, 17, 27, 28, 29, 35], // 반복 구조 · 순차 검색 · 팩토리얼 · 재귀로 표현한 이진 검색
   },
-  questions: balanceMc([...QUESTIONS_1, ...QUESTIONS_2, ...QUESTIONS_3, ...QUESTIONS_4, ...QUESTIONS_5].filter((q) => !OUT.has(q.concept) && !OUT_Q.has(q.id))),
+  questions: balanceMc([...QUESTIONS_1, ...QUESTIONS_2, ...QUESTIONS_3, ...QUESTIONS_4, ...QUESTIONS_5, ...QUESTIONS_6].filter((q) => !OUT.has(q.concept) && !OUT_Q.has(q.id))),
   skipListen: ["배열과 연결 리스트", "배열과 주소 계산", "2차원 배열과 행 우선", "구조체, 패딩, 포인터, 노드", "연속형 리스트와 연결 리스트", "순차 검색"],
 };
 

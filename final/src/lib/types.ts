@@ -209,6 +209,19 @@ export interface McQuestion extends QSource {
   code?: string;
 }
 
+/** 여러 개 고르기 — '모두 고르시오' (7지선다 등). 고른 것이 정답 집합과 정확히 같아야 맞다 */
+export interface MultiQuestion extends QSource {
+  kind: "multi";
+  id: string;
+  concept: string;
+  q: string;
+  options: string[];
+  /** 정답 보기 번호들 (0부터) */
+  answers: number[];
+  explain: string;
+  code?: string;
+}
+
 /** 맞다/틀리다 */
 export interface OxQuestion extends QSource {
   kind: "ox";
@@ -248,7 +261,7 @@ export interface OpenQuestion extends QSource {
   code?: string;
 }
 
-export type Question = McQuestion | OxQuestion | ShortQuestion | OpenQuestion;
+export type Question = McQuestion | MultiQuestion | OxQuestion | ShortQuestion | OpenQuestion;
 
 export interface Course {
   id: string;
@@ -278,6 +291,11 @@ export interface Course {
   pdfs?: string[];
   /** 시험 범위에서 빠진 PDF — 목록·듣기에서 감춘다. pdfs 순서(필기 문서 열쇠 k<n>)는 그대로 두려고 지우지 않고 감춘다 */
   hiddenPdfs?: string[];
+  /**
+   * 교수님 시험 형식 — 있으면 모의고사에 '기말 형식 시험 연습'을 둔다.
+   * 문항 수는 종류별(객관식 한 개 고르기 · 모두 고르기 · 단답 · 서술), minutes 는 제한 시간.
+   */
+  examFormat?: { mc: number; multi: number; short: number; open: number; minutes: number; note: string };
   /** 시험 범위에서 빠져 듣기에서도 뺄 조각 제목 (완전판·요약판 공통) */
   skipListen?: string[];
   /** PDF 이름 → 한글 번역·필기를 덧붙인 PDF (과목 폴더 assets/<과목>/ 에 둔 파일 이름) */

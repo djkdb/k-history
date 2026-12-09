@@ -3,11 +3,11 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ClipboardList, Play } from "lucide-react";
+import { ClipboardList, Clock, Play } from "lucide-react";
 import { Gate } from "@/components/gate";
 import { Button, Card, Chip, SectionTitle } from "@/components/ui";
 import { COURSE } from "@/lib/course";
-import { newMock, readMock } from "@/lib/mock";
+import { newFinalExam, newMock, readMock } from "@/lib/mock";
 import { HAS_PDF, QSET_LABEL, inSet, useQSet, type QSet } from "@/lib/qset";
 import { useApp } from "@/lib/store";
 
@@ -47,6 +47,44 @@ function MockView() {
           </Button>
         </Card>
       )}
+
+      {COURSE.examFormat && (() => {
+        const f = COURSE.examFormat;
+        const total = f.mc + f.multi + f.short + f.open;
+        return (
+          <Card className="mt-4 border-amber-400/30 bg-amber-500/[0.05]">
+            <p className="text-[15px] font-bold">📝 기말 형식 시험 연습</p>
+            <p className="mt-1 text-[12.5px] leading-relaxed text-zinc-300">{f.note}</p>
+            <div className="mt-3 grid grid-cols-4 gap-1.5 text-center">
+              {([
+                ["객관식", f.mc],
+                ["모두 고르기", f.multi],
+                ["단답식", f.short],
+                ["서술형", f.open],
+              ] as const).map(([label, n]) => (
+                <div key={label} className="rounded-lg bg-white/[0.05] py-1.5">
+                  <p className="text-[16px] font-black">{n}</p>
+                  <p className="text-[10.5px] text-zinc-400">{label}</p>
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 flex items-center gap-1 text-[12px] text-zinc-400">
+              <Clock size={12} /> {total}문제 · {f.minutes}분 · 시간이 끝나면 자동 제출 · 서술형은 제출 뒤 모범 답안과 비교해 스스로 채점
+            </p>
+            <Button
+              size="lg"
+              className="mt-3 w-full"
+              onClick={() => {
+                if (running && !running.finished && !confirm("풀던 모의고사가 있어요. 새 시험을 시작하면 지워집니다. 시작할까요?")) return;
+                newFinalExam();
+                router.push("/mock/session");
+              }}
+            >
+              <Play size={16} /> 시험 시작 ({f.minutes}분)
+            </Button>
+          </Card>
+        );
+      })()}
 
       {HAS_PDF && (
         <>

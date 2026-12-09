@@ -67,6 +67,8 @@ export function QuestionCard({
   /** 서술 문항 — 모범 답안을 펼쳤는가 */
   const [revealed, setRevealed] = useState(false);
   const [text, setText] = useState(typeof response === "string" ? response : "");
+  /** 모두 고르기 — 지금 고른 보기들 (채점 전) */
+  const [sel, setSel] = useState<number[]>(Array.isArray(response) ? response : []);
   const shown = mode === "practice" && picked !== undefined;
   const right = shown && isCorrect(q, picked);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -76,6 +78,7 @@ export function QuestionCard({
   useEffect(() => {
     setPicked(response);
     setText(typeof response === "string" ? response : "");
+    setSel(Array.isArray(response) ? response : []);
   }, [q.id, response]);
   // 자신감은 문제가 바뀔 때만 지운다 — 채점하면 response 가 바뀌어 위 효과가 다시 돈다
   useEffect(() => {
@@ -105,6 +108,18 @@ export function QuestionCard({
       return;
     }
     commit(r);
+  };
+
+  /** 모두 고르기 — 보기 하나 켜고 끄기. 모의고사에서는 바로 답안지에 옮기고, 연습에서는 '채점하기'를 눌러야 채점 */
+  const toggleMulti = (i: number) => {
+    if (mode === "practice" && picked !== undefined) return;
+    const next = sel.includes(i) ? sel.filter((x) => x !== i) : [...sel, i].sort((a, b) => a - b);
+    setSel(next);
+    if (pending !== undefined) setPending(undefined);
+    if (mode === "exam") {
+      setPicked(next);
+      onRespond(next, isCorrect(q, next));
+    }
   };
 
   const concept = CONCEPT_MAP[q.concept];
@@ -150,6 +165,14 @@ export function QuestionCard({
         } else if (revealed && (k === "1" || k === "2")) {
           e.preventDefault();
           commit(k === "1" ? SELF_OK : SELF_NO);
+        }
+        return;
+      }
+      if (q.kind === "multi") {
+        const n = Number(k);
+        if (n >= 1 && n <= q.options.length) {
+          e.preventDefault();
+          toggleMulti(n - 1);
         }
         return;
       }
@@ -221,6 +244,62 @@ export function QuestionCard({
         </div>
       )}
 
+      {q.kind === "multi" && (
+        <div className="mt-4">
+          <p className="mb-2 text-[12px] font-semibold text-amber-200/80">해당하는 것을 모두 고르세요 — 하나라도 틀리거나 빠지면 오답</p>
+          <div className="flex flex-col gap-2">
+            {q.options.map((o, i) => {
+              const on = (shown && Array.isArray(picked) ? picked : sel).includes(i);
+              const isAns = shown && q.answers.includes(i);
+              const isBad = shown && on && !q.answers.includes(i);
+              const missed = shown && !on && q.answers.includes(i);
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  role="checkbox"
+                  aria-checked={on}
+                  disabled={mode === "practice" && shown}
+                  onClick={() => toggleMulti(i)}
+                  className={cn(
+                    "flex items-start gap-3 rounded-xl border px-3.5 py-3 text-left text-[14px] leading-relaxed transition-colors",
+                    isBad
+                      ? "border-rose-400/50 bg-rose-500/10 text-rose-50"
+                      : missed
+                        ? "border-dashed border-emerald-400/60 bg-transparent text-emerald-100"
+                        : isAns
+                          ? "border-emerald-400/50 bg-emerald-500/10 text-emerald-50"
+                          : on
+                            ? "border-indigo-400/60 bg-indigo-500/15 text-zinc-100"
+                            : "border-white/10 bg-white/[0.03] text-zinc-200 hover:bg-white/[0.06]",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-md border text-[11px] font-bold",
+                      on ? "border-indigo-300 bg-indigo-500 text-white" : "border-white/25 text-zinc-400",
+                    )}
+                  >
+                    {on ? <Check size={13} /> : i + 1}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <RichText>{o}</RichText>
+                  </span>
+                  {isBad && <X size={16} className="mt-0.5 shrink-0 text-rose-300" />}
+                  {missed && <span className="mt-0.5 shrink-0 text-[11px] font-bold text-emerald-300">놓침</span>}
+                  {isAns && on && <Check size={16} className="mt-0.5 shrink-0 text-emerald-300" />}
+                </button>
+              );
+            })}
+          </div>
+          {mode === "practice" && !shown && pending === undefined && (
+            <Button className="mt-3 w-full" disabled={!sel.length} onClick={() => respond([...sel].sort((a, b) => a - b))}>
+              {askConf ? "이 답으로" : `채점하기 (${sel.length}개 고름)`}
+            </Button>
+          )}
+        </div>
+      )}
+
       {q.kind === "ox" && (
         <div className="mt-4 grid grid-cols-2 gap-2">
           {([true, false] as const).map((v) => {
@@ -288,7 +367,24 @@ export function QuestionCard({
         </form>
       )}
 
-      {q.kind === "open" && (
+      {q.kind === "open" && mode === "exam" && (
+        <div className="mt-4">
+          <textarea
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              setPicked(e.target.value);
+              onRespond(e.target.value, false);
+            }}
+            rows={7}
+            placeholder="답안을 서술하세요 — 제출한 뒤 모범 답안과 비교해 스스로 채점합니다"
+            className="w-full rounded-xl border border-white/10 bg-white/[0.04] px-3.5 py-3 text-[14.5px] leading-relaxed text-zinc-100 outline-none placeholder:text-zinc-500 focus:border-indigo-400/60"
+          />
+          <p className="mt-1 text-right text-[11.5px] text-zinc-500">{text.trim().length}자</p>
+        </div>
+      )}
+
+      {q.kind === "open" && mode === "practice" && (
         <div className="mt-4">
           {!revealed && !shown ? (
             <>
@@ -339,7 +435,7 @@ export function QuestionCard({
             ))}
           </div>
           <p className="mt-2 text-[11.5px] text-zinc-500">
-            {q.kind === "short" ? "답을 고치려면 위 칸을 다시 쓰세요" : "답을 바꾸려면 다른 보기를 누르세요"}
+            {q.kind === "short" ? "답을 고치려면 위 칸을 다시 쓰세요" : q.kind === "multi" ? "답을 바꾸려면 보기를 다시 고른 뒤 채점하세요" : "답을 바꾸려면 다른 보기를 누르세요"}
           </p>
         </div>
       )}
