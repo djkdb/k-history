@@ -82,6 +82,18 @@ function MockView() {
             >
               <Play size={16} /> 시험 시작 ({f.minutes}분)
             </Button>
+            <Button
+              size="lg"
+              variant="outline"
+              className="mt-2 w-full"
+              onClick={() => {
+                if (running && !running.finished && !confirm("풀던 모의고사가 있어요. 새로 시작하면 지워집니다. 시작할까요?")) return;
+                newFinalExam(true);
+                router.push("/mock/session");
+              }}
+            >
+              📖 문제마다 해설 보며 풀기 (시간 제한 없음)
+            </Button>
           </Card>
         );
       })()}

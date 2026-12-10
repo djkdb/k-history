@@ -10,7 +10,7 @@ import { Explain, MathText } from "@/components/explain";
 import { SourceBadge } from "@/components/source-badge";
 import { Button, Card, ProgressBar, RichText, SectionTitle } from "@/components/ui";
 import { COURSE, Q_MAP, chapterOfQuestion, termLabel, CONCEPT_MAP } from "@/lib/course";
-import { answerText, isCorrect, responseText } from "@/lib/grade";
+import { answerText, isCorrect, responseText, SELF_OK } from "@/lib/grade";
 import { clearMock, readMock, writeMock, type MockRun } from "@/lib/mock";
 import { useApp } from "@/lib/store";
 import { cn } from "@/lib/utils";
@@ -63,6 +63,11 @@ function SessionView() {
 
   /** 제출 — 서술형이 있으면 먼저 스스로 채점하게 한다 */
   const submit = () => {
+    // 해설 모드는 서술형도 이미 그 자리에서 스스로 채점했다
+    if (run.instant) {
+      finish(Object.fromEntries(opens.map((q) => [q.id, run.responses[q.id] === SELF_OK])));
+      return;
+    }
     if (opens.length && !grading) {
       setGrading(Object.fromEntries(opens.map((q) => [q.id, undefined])));
       window.scrollTo({ top: 0 });
@@ -277,7 +282,7 @@ function SessionView() {
       </div>
 
       <div className="mt-5">
-        <QuestionCard key={q.id} q={q} mode="exam" seed={run.startedAt} index={at} total={qs.length} response={run.responses[q.id]} onRespond={(r) => setResponse(r)} />
+        <QuestionCard key={q.id} q={q} mode={run.instant ? "practice" : "exam"} seed={run.startedAt} index={at} total={qs.length} response={run.responses[q.id]} onRespond={(r) => setResponse(r)} />
       </div>
 
       <div className="mt-6 grid grid-cols-2 gap-2">

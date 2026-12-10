@@ -19,6 +19,8 @@ export interface MockRun {
   /** 기말 형식 시험 연습 — 제한 시간(분)이 있고, 서술형은 제출 뒤 스스로 채점한다 */
   format?: "final";
   minutes?: number;
+  /** 문제마다 바로 채점·해설 (퀴즈처럼) — 시간 제한 없음, 서술형은 그 자리에서 스스로 채점 */
+  instant?: boolean;
 }
 
 const K = `${KEY}:mock-run`;
@@ -56,7 +58,7 @@ export function clearMock() {
  * 기말 형식 시험 연습 (COURSE.examFormat) — 종류별 문항 수를 맞추고, 종류마다 장별로 고루 뽑는다.
  * 시험지처럼 객관식(한 개·모두 고르기 섞어서) → 단답식 → 서술형 순서로 낸다.
  */
-export function newFinalExam(): MockRun | null {
+export function newFinalExam(instant = false): MockRun | null {
   const f = COURSE.examFormat;
   if (!f) return null;
   const startedAt = Date.now();
@@ -65,7 +67,7 @@ export function newFinalExam(): MockRun | null {
     pickMock(COURSE.chapters.map((c) => questionsOfChapter(c.id).filter((q) => q.kind === kind)), n, s);
   const objective = seededShuffle([...pick("mc", f.mc, seed), ...pick("multi", f.multi, seed + 11)], seed + 23);
   const qs = [...objective, ...pick("short", f.short, seed + 37), ...pick("open", f.open, seed + 53)];
-  const run: MockRun = { startedAt, qids: qs.map((q) => q.id), responses: {}, format: "final", minutes: f.minutes };
+  const run: MockRun = { startedAt, qids: qs.map((q) => q.id), responses: {}, format: "final", ...(instant ? { instant: true } : { minutes: f.minutes }) };
   writeMock(run);
   return run;
 }
